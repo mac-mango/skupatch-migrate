@@ -22,6 +22,20 @@ export const SHOPIFY_RESERVED_PREFIXES = [
   "/orders",
 ] as const;
 
+const EXTRA_SHOPIFY_RESERVED_PREFIXES = [
+  "/carts",
+  "/checkouts",
+  "/apps",
+  "/application",
+  "/services",
+] as const;
+
+export const SHOPIFY_RESERVED_EXACT_PATHS = [
+  "/products",
+  "/collections",
+  "/collections/all",
+] as const;
+
 const BARE_DOMAIN_REGEX =
   /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(?::\d+)?(\/.*|\?.*|#.*|$)/i;
 
@@ -45,6 +59,25 @@ const FILE_EXTENSION_TLDS = new Set([
   "css",
   "js",
 ]);
+
+function findReservedShopifyRoute(pathOnlyLower: string): string | null {
+  for (const prefix of SHOPIFY_RESERVED_PREFIXES) {
+    if (pathOnlyLower === prefix || pathOnlyLower.startsWith(`${prefix}/`)) {
+      return prefix;
+    }
+  }
+  for (const prefix of EXTRA_SHOPIFY_RESERVED_PREFIXES) {
+    if (pathOnlyLower === prefix || pathOnlyLower.startsWith(`${prefix}/`)) {
+      return prefix;
+    }
+  }
+  for (const exactPath of SHOPIFY_RESERVED_EXACT_PATHS) {
+    if (pathOnlyLower === exactPath) {
+      return exactPath;
+    }
+  }
+  return null;
+}
 
 export function normalizeRedirectPath(raw: string): string {
   const trimmed = raw.trim();
@@ -81,15 +114,15 @@ export function normalizeRedirectPath(raw: string): string {
     }
   }
 
+  // Always strip hash fragments FIRST (even when they appear after a query string)
+  const hashIndex = extracted.indexOf("#");
+  if (hashIndex >= 0) {
+    extracted = extracted.slice(0, hashIndex);
+  }
+
   const queryIndex = extracted.indexOf("?");
   let pathPart = queryIndex >= 0 ? extracted.slice(0, queryIndex) : extracted;
   const queryPart = queryIndex >= 0 ? extracted.slice(queryIndex) : "";
-
-  // Strip hash fragment if present without query
-  const hashIndex = pathPart.indexOf("#");
-  if (hashIndex >= 0) {
-    pathPart = pathPart.slice(0, hashIndex);
-  }
 
   if (!pathPart.startsWith("/")) {
     pathPart = `/${pathPart}`;
@@ -237,13 +270,23 @@ export function extractRedirectsFromTable(
   }));
 }
 
+interface CandidateRedirect {
+  rowIndex: number;
+  from: string;
+  to: string;
+  fromKey: string;
+  toKey: string;
+}
+
 export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
-  const rows: RedirectOutputRow[] = [];
+  const candidates: CandidateRedirect[] = [];
+  const candidateByFrom = new Map<string, CandidateRedirect>();
   const warnings: RedirectWarning[] = [];
-  const seenFrom = new Set<string>();
 
   let duplicatesRemoved = 0;
   let selfRedirectsDropped = 0;
+  let chainsFlattened = 0;
+  let loopsDropped = 0;
   let warningSeq = 0;
 
   const pushWarning = (warning: Omit<RedirectWarning, "id">): void => {
@@ -290,7 +333,7 @@ export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
       continue;
     }
 
-    if (seenFrom.has(fromKey)) {
+    if (candidateByFrom.has(fromKey)) {
       duplicatesRemoved += 1;
       pushWarning({
         rowIndex,
@@ -301,32 +344,89 @@ export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
       });
       continue;
     }
-    seenFrom.add(fromKey);
 
-    const pathOnlyLower = fromKey.split("?")[0];
-    const reservedPrefix = SHOPIFY_RESERVED_PREFIXES.find(
-      (prefix) =>
-        pathOnlyLower === prefix || pathOnlyLower.startsWith(`${prefix}/`)
-    );
+    const candidate: CandidateRedirect = {
+      rowIndex,
+      from,
+      to,
+      fromKey,
+      toKey,
+    };
+    candidateByFrom.set(fromKey, candidate);
+    candidates.push(candidate);
+  }
+
+  // Pass 2: Detect multi-hop redirect loops & flatten redirect chains (A -> B -> C becomes A -> C)
+  const rows: RedirectOutputRow[] = [];
+
+  for (const candidate of candidates) {
+    const visitedKeys = new Set<string>([candidate.fromKey]);
+    const hops: string[] = [candidate.from, candidate.to];
+    let currentTo = candidate.to;
+    let currentToKey = candidate.toKey;
+    let isLoop = false;
+
+    while (candidateByFrom.has(currentToKey)) {
+      if (visitedKeys.has(currentToKey)) {
+        isLoop = true;
+        break;
+      }
+      visitedKeys.add(currentToKey);
+      const nextHop = candidateByFrom.get(currentToKey);
+      if (!nextHop) break;
+      currentTo = nextHop.to;
+      currentToKey = nextHop.toKey;
+      hops.push(currentTo);
+      if (visitedKeys.has(currentToKey)) {
+        isLoop = true;
+        break;
+      }
+    }
+
+    if (isLoop) {
+      loopsDropped += 1;
+      pushWarning({
+        rowIndex: candidate.rowIndex,
+        from: candidate.from,
+        to: candidate.to,
+        code: "REDIRECT_LOOP",
+        message: `Dropped multi-hop redirect loop (${hops.join(" -> ")}) on row ${candidate.rowIndex}.`,
+      });
+      continue;
+    }
+
+    if (hops.length > 2) {
+      chainsFlattened += 1;
+      pushWarning({
+        rowIndex: candidate.rowIndex,
+        from: candidate.from,
+        to: currentTo,
+        code: "REDIRECT_CHAIN",
+        message: `Flattened redirect chain (${hops.join(" -> ")}) directly to "${currentTo}" on row ${candidate.rowIndex}.`,
+      });
+    }
+
+    const pathOnlyLower = candidate.fromKey.split("?")[0];
+    const reservedMatch = findReservedShopifyRoute(pathOnlyLower);
 
     let hasReservedWarning = false;
     let warningMessage: string | undefined;
 
-    if (reservedPrefix) {
+    if (reservedMatch) {
       hasReservedWarning = true;
-      warningMessage = `Shopify reserves "${reservedPrefix}" paths and will ignore redirects from "${from}".`;
+      warningMessage = `Shopify reserves "${reservedMatch}" paths and will ignore redirects from "${candidate.from}".`;
       pushWarning({
-        rowIndex,
-        from,
-        to,
+        rowIndex: candidate.rowIndex,
+        from: candidate.from,
+        to: currentTo,
         code: "RESERVED_PATH",
         message: warningMessage,
       });
     }
 
     rows.push({
-      from,
-      to,
+      from: candidate.from,
+      to: currentTo,
       hasReservedWarning,
       ...(warningMessage ? { warningMessage } : {}),
     });
@@ -338,6 +438,8 @@ export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
       validRedirects: rows.length,
       duplicatesRemoved,
       selfRedirectsDropped,
+      chainsFlattened,
+      loopsDropped,
       warnings: warnings.length,
     },
     warnings,

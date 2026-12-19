@@ -95,7 +95,9 @@ export interface RedirectWarning {
     | "RESERVED_PATH"
     | "SELF_REDIRECT_DROPPED"
     | "DUPLICATE_REMOVED"
-    | "INVALID_ROW";
+    | "INVALID_ROW"
+    | "REDIRECT_CHAIN"
+    | "REDIRECT_LOOP";
   message: string;
 }
 
@@ -110,6 +112,8 @@ export interface RedirectStats {
   validRedirects: number;
   duplicatesRemoved: number;
   selfRedirectsDropped: number;
+  chainsFlattened: number;
+  loopsDropped: number;
   warnings: number;
 }
 

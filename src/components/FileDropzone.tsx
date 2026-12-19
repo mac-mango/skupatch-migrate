@@ -86,7 +86,14 @@ export function FileDropzone({
 
       {hasLoadedFile ? (
         <div
-          className={`rounded-xl border border-emerald-200 bg-white shadow-xs transition-colors ${
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          className={`rounded-xl border shadow-xs transition-colors ${
+            isDragging
+              ? "border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20"
+              : "border-emerald-200 bg-white"
+          } ${
             compact ? "p-3.5" : "p-4"
           }`}
         >

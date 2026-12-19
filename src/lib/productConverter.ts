@@ -61,14 +61,40 @@ function replaceSmartQuotes(value: string): string {
     .replace(/[\u2018\u2019\u201A\u201B]/g, "'");
 }
 
+const TRANSLITERATION_MAP: Record<string, string> = {
+  ß: "ss",
+  ẞ: "ss",
+  æ: "ae",
+  Æ: "ae",
+  œ: "oe",
+  Œ: "oe",
+  ø: "o",
+  Ø: "o",
+  ł: "l",
+  Ł: "l",
+  đ: "d",
+  Đ: "d",
+  ð: "d",
+  Ð: "d",
+  þ: "th",
+  Þ: "th",
+};
+
 export function slugifyHandle(input: string): string {
-  const cleaned = replaceSmartQuotes(input)
+  const transliterated = replaceSmartQuotes(input).replace(
+    /[ßẞæÆœŒøØłŁđĐðÐþÞ]/g,
+    (ch) => TRANSLITERATION_MAP[ch] ?? ch
+  );
+
+  const cleaned = transliterated
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/-{2,}/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 200)
+    .replace(/-+$/g, "");
 
   return cleaned || "product";
 }
@@ -399,15 +425,62 @@ const KNOWN_SHORTCODE_REGEX =
 const GENERIC_ATTR_SHORTCODE_REGEX =
   /\[[a-z][a-z0-9_-]*\s+[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s\]]+)[^\]]*\/?\]/gi;
 
-const GENERIC_CLOSING_SHORTCODE_REGEX = /\[\/[a-z][a-z0-9_-]+\]/gi;
+const GENERIC_CLOSING_SHORTCODE_REGEX = /\[\/([a-z][a-z0-9_-]+)\]/gi;
 
 const SCRIPT_STYLE_REGEX =
   /<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi;
 
-const BUILDER_WRAPPER_OPEN_REGEX =
-  /<(?:div|section)\b[^>]*(?:class|id|data-elementor-[a-z-]+)\s*=\s*["'][^"']*(?:elementor|vc_|wpb_|et_pb_)[^"']*["'][^>]*>/gi;
+const BUILDER_WRAPPER_ATTR_REGEX =
+  /(?:class|id|data-elementor-[a-z-]+)\s*=\s*["'][^"']*(?:elementor|vc_|wpb_|et_pb_)[^"']*["']/i;
 
 const EMPTY_WRAPPER_REGEX = /<(div|span|section)\b[^>]*>\s*<\/\1>/gi;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function unwrapBuilderWrapperElements(html: string): {
+  html: string;
+  unwrappedCount: number;
+} {
+  const tagTokenRegex = /<(\/?)(div|section)\b([^>]*)>/gi;
+  const stacks: Record<"div" | "section", boolean[]> = {
+    div: [],
+    section: [],
+  };
+  let unwrappedCount = 0;
+
+  const result = html.replace(
+    tagTokenRegex,
+    (fullMatch, slash: string, rawTagName: string, attrs: string) => {
+      const tagName = rawTagName.toLowerCase() as "div" | "section";
+      const stack = stacks[tagName];
+
+      if (slash === "/") {
+        const shouldStrip = stack.pop();
+        return shouldStrip ? "" : fullMatch;
+      }
+
+      const isSelfClosing = attrs.trim().endsWith("/");
+      const isBuilderWrapper = BUILDER_WRAPPER_ATTR_REGEX.test(attrs);
+
+      if (isBuilderWrapper) {
+        unwrappedCount += 1;
+        if (!isSelfClosing) {
+          stack.push(true);
+        }
+        return "";
+      }
+
+      if (!isSelfClosing) {
+        stack.push(false);
+      }
+      return fullMatch;
+    }
+  );
+
+  return { html: result, unwrappedCount };
+}
 
 export function cleanWooHtml(raw: string): {
   cleaned: string;
@@ -435,29 +508,28 @@ export function cleanWooHtml(raw: string): {
     return "";
   });
 
-  working = working.replace(GENERIC_CLOSING_SHORTCODE_REGEX, () => {
+  // Collect any remaining closing shortcode tags so we strip their paired opening tags too (e.g. [custom_box]...[/custom_box])
+  const closingShortcodeNames = new Set<string>();
+  working = working.replace(GENERIC_CLOSING_SHORTCODE_REGEX, (_match, name: string) => {
+    closingShortcodeNames.add(name.toLowerCase());
     strippedCount += 1;
     return "";
   });
 
-  let unwrappedBuilderTagCount = 0;
-  working = working.replace(BUILDER_WRAPPER_OPEN_REGEX, () => {
-    unwrappedBuilderTagCount += 1;
-    strippedCount += 1;
-    return "";
-  });
-
-  // Remove matching trailing closing div/section tags introduced by stripped builder wrappers
-  if (unwrappedBuilderTagCount > 0) {
-    let remaining = unwrappedBuilderTagCount;
-    working = working.replace(/<\/(?:div|section)>/gi, (match) => {
-      if (remaining > 0) {
-        remaining -= 1;
-        return "";
-      }
-      return match;
+  for (const name of closingShortcodeNames) {
+    const openRegex = new RegExp(
+      `\\[${escapeRegExp(name)}(?:\\s[^\\]]*)?\\s*\\/?\\]`,
+      "gi"
+    );
+    working = working.replace(openRegex, () => {
+      strippedCount += 1;
+      return "";
     });
   }
+
+  const unwrapped = unwrapBuilderWrapperElements(working);
+  working = unwrapped.html;
+  strippedCount += unwrapped.unwrappedCount;
 
   // Strip empty wrapper elements iteratively
   let prev = "";
@@ -490,7 +562,8 @@ function parsePriceValue(raw: string): number | null {
 
   s = s
     .replace(/[$€£¥₹\s]/g, "")
-    .replace(/^(USD|EUR|GBP|CAD|AUD|INR)/i, "");
+    .replace(/^(USD|EUR|GBP|CAD|AUD|INR)/i, "")
+    .replace(/(USD|EUR|GBP|CAD|AUD|INR)$/i, "");
 
   if (s.includes(",") && s.includes(".")) {
     if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
@@ -547,18 +620,20 @@ function parseInventoryQty(raw: string): number | null {
 
 function parsePublishedStatus(raw: string): {
   published: "TRUE" | "FALSE";
-  status: "active" | "draft";
+  status: "active" | "draft" | "archived";
 } {
   const norm = raw.trim().toLowerCase();
+  if (norm === "-1" || norm === "trash" || norm === "trashed" || norm === "archived") {
+    return { published: "FALSE", status: "archived" };
+  }
   if (
     norm === "0" ||
     norm === "false" ||
     norm === "no" ||
     norm === "draft" ||
     norm === "private" ||
-    norm === "unpublished" ||
-    norm === "-1" ||
-    norm === "archived"
+    norm === "pending" ||
+    norm === "unpublished"
   ) {
     return { published: "FALSE", status: "draft" };
   }
@@ -571,12 +646,13 @@ function extractImageUrls(raw: string): string[] {
   }
 
   const urls: string[] = [];
+  // Only split on commas when followed by the start of another URL, preserving commas inside CDN transform paths (e.g., Cloudinary w_800,h_800)
   const segments = raw
     .split(/[\n|]/)
-    .flatMap((part) => part.split(","));
+    .flatMap((part) => part.split(/,\s*(?=(?:https?:\/\/|\/\/|\/))/i));
 
   for (const segment of segments) {
-    const trimmed = segment.trim();
+    const trimmed = segment.trim().replace(/,+$/, "").trim();
     if (!trimmed) continue;
     if (
       /^https?:\/\/\S+/i.test(trimmed) ||
@@ -786,6 +862,14 @@ export function convertToShopifyProducts(
     // Ensure any variable parent with zero variations is still represented cleanly
     for (const group of groups) {
       if (group.parentRow && group.variants.length === 0) {
+        const pSku = getCell(group.parentRow.row, mapping.sku);
+        const pTitle = getCell(group.parentRow.row, mapping.title);
+        pushWarning({
+          rowIndex: group.parentRow.rowIndex,
+          ...(pSku ? { sku: pSku } : {}),
+          code: "GENERAL",
+          message: `Variable parent "${pTitle || pSku || `Row ${group.parentRow.rowIndex}`}" had no variation rows; converted as standalone product.`,
+        });
         group.variants.push(group.parentRow);
       }
     }
@@ -838,6 +922,20 @@ export function convertToShopifyProducts(
   let totalVariants = 0;
   let extraImageRows = 0;
 
+  const findFirstGroupCell = (
+    parentRow: Record<string, string> | undefined,
+    variants: IndexedInputRow[],
+    colName: string
+  ): string => {
+    const fromParent = getCell(parentRow, colName);
+    if (fromParent) return fromParent;
+    for (const v of variants) {
+      const val = getCell(v.row, colName);
+      if (val) return val;
+    }
+    return "";
+  };
+
   for (const group of groups) {
     if (group.variants.length === 0) {
       continue;
@@ -849,9 +947,7 @@ export function convertToShopifyProducts(
     const primaryRowIndex = group.parentRow?.rowIndex ?? firstVariant.rowIndex;
 
     // Resolve Title
-    let title =
-      getCell(parentRow, mapping.title) ||
-      getCell(firstVariant.row, mapping.title);
+    let title = findFirstGroupCell(parentRow, group.variants, mapping.title);
     const parentSku = getCell(parentRow, mapping.sku);
     const firstSku = getCell(firstVariant.row, mapping.sku);
     const primarySku = parentSku || firstSku;
@@ -868,8 +964,7 @@ export function convertToShopifyProducts(
 
     // Resolve Handle & disambiguate collisions
     const explicitHandle = extractSlugFromHandleOrUrl(
-      getCell(parentRow, mapping.handle) ||
-        getCell(firstVariant.row, mapping.handle)
+      findFirstGroupCell(parentRow, group.variants, mapping.handle)
     );
     const baseSlug = slugifyHandle(explicitHandle || title || primarySku);
     let uniqueHandle = baseSlug;
@@ -899,10 +994,8 @@ export function convertToShopifyProducts(
 
     // Resolve Body (HTML) with shortcode cleanup
     const rawBody =
-      getCell(parentRow, mapping.description) ||
-      getCell(parentRow, mapping.shortDescription) ||
-      getCell(firstVariant.row, mapping.description) ||
-      getCell(firstVariant.row, mapping.shortDescription);
+      findFirstGroupCell(parentRow, group.variants, mapping.description) ||
+      findFirstGroupCell(parentRow, group.variants, mapping.shortDescription);
 
     let bodyHtml = rawBody;
     if (options.cleanShortcodes && rawBody) {
@@ -921,18 +1014,15 @@ export function convertToShopifyProducts(
 
     // Resolve Vendor, Type, Tags, Published, Status
     const vendor =
-      getCell(parentRow, mapping.vendor) ||
-      getCell(firstVariant.row, mapping.vendor) ||
+      findFirstGroupCell(parentRow, group.variants, mapping.vendor) ||
       options.defaultVendor.trim();
 
     const productType = extractPrimaryCategory(
-      getCell(parentRow, mapping.categories) ||
-        getCell(firstVariant.row, mapping.categories)
+      findFirstGroupCell(parentRow, group.variants, mapping.categories)
     );
 
     const tags = normalizeTags(
-      getCell(parentRow, mapping.tags) ||
-        getCell(firstVariant.row, mapping.tags)
+      findFirstGroupCell(parentRow, group.variants, mapping.tags)
     );
 
     const publishedRaw =
@@ -940,39 +1030,58 @@ export function convertToShopifyProducts(
       getCell(firstVariant.row, mapping.published);
     const { published, status } = parsePublishedStatus(publishedRaw);
 
-    // Resolve Options across variants
+    // Resolve & compact active Options left-to-right so Shopify never sees Option gaps (e.g. Option1 blank with Option2 populated)
     const isMultiVariant =
       Boolean(group.parentRow) || group.variants.length > 1;
 
-    const anyOpt1Val = group.variants.some(
-      (v) => getCell(v.row, mapping.option1Value) !== ""
-    );
-    const anyOpt2Val = group.variants.some(
-      (v) => getCell(v.row, mapping.option2Value) !== ""
-    );
-    const anyOpt3Val = group.variants.some(
-      (v) => getCell(v.row, mapping.option3Value) !== ""
-    );
+    interface ActiveOptionSlot {
+      name: string;
+      valueCol: string;
+    }
 
-    const useDefaultOption = !isMultiVariant && !anyOpt1Val && !anyOpt2Val && !anyOpt3Val;
+    const rawOptionSlots = [
+      {
+        index: 1,
+        nameCol: mapping.option1Name,
+        valueCol: mapping.option1Value,
+      },
+      {
+        index: 2,
+        nameCol: mapping.option2Name,
+        valueCol: mapping.option2Value,
+      },
+      {
+        index: 3,
+        nameCol: mapping.option3Name,
+        valueCol: mapping.option3Value,
+      },
+    ];
+
+    const activeOptionSlots: ActiveOptionSlot[] = [];
+    for (const slot of rawOptionSlots) {
+      if (!slot.valueCol) continue;
+      const hasAnyValue = group.variants.some(
+        (v) => getCell(v.row, slot.valueCol) !== ""
+      );
+      if (!hasAnyValue) continue;
+      const resolvedName =
+        findFirstGroupCell(parentRow, group.variants, slot.nameCol) ||
+        resolveFallbackOptionName(slot.valueCol, activeOptionSlots.length + 1);
+      activeOptionSlots.push({
+        name: resolvedName,
+        valueCol: slot.valueCol,
+      });
+    }
+
+    const useDefaultOption = !isMultiVariant && activeOptionSlots.length === 0;
 
     const opt1Name = useDefaultOption
       ? "Title"
-      : getCell(parentRow, mapping.option1Name) ||
-        getCell(firstVariant.row, mapping.option1Name) ||
-        resolveFallbackOptionName(mapping.option1Value, 1);
-
-    const opt2Name = anyOpt2Val
-      ? getCell(parentRow, mapping.option2Name) ||
-        getCell(firstVariant.row, mapping.option2Name) ||
-        resolveFallbackOptionName(mapping.option2Value, 2)
-      : "";
-
-    const opt3Name = anyOpt3Val
-      ? getCell(parentRow, mapping.option3Name) ||
-        getCell(firstVariant.row, mapping.option3Name) ||
-        resolveFallbackOptionName(mapping.option3Value, 3)
-      : "";
+      : activeOptionSlots[0]?.name ||
+        findFirstGroupCell(parentRow, group.variants, mapping.option1Name) ||
+        "Option 1";
+    const opt2Name = activeOptionSlots[1]?.name ?? "";
+    const opt3Name = activeOptionSlots[2]?.name ?? "";
 
     // Collect deduplicated ordered images (parent images first, then variant images)
     const productImages: string[] = [];
@@ -996,6 +1105,9 @@ export function convertToShopifyProducts(
       return urls[0] ?? "";
     });
 
+    // Track emitted (Option1, Option2, Option3) combinations per product to prevent Shopify duplicate-variant rejections
+    const seenVariantCombos = new Set<string>();
+
     // Emit Shopify variant rows
     for (let vIdx = 0; vIdx < group.variants.length; vIdx += 1) {
       const variant = group.variants[vIdx];
@@ -1017,20 +1129,6 @@ export function convertToShopifyProducts(
         outRow["Option1 Name"] = opt1Name;
         outRow["Option2 Name"] = opt2Name;
         outRow["Option3 Name"] = opt3Name;
-      }
-
-      // Option values on every variant row
-      if (useDefaultOption) {
-        outRow["Option1 Value"] = "Default Title";
-      } else {
-        const val1 = getCell(variant.row, mapping.option1Value);
-        outRow["Option1 Value"] = val1 || `Variant ${vIdx + 1}`;
-        if (opt2Name) {
-          outRow["Option2 Value"] = getCell(variant.row, mapping.option2Value);
-        }
-        if (opt3Name) {
-          outRow["Option3 Value"] = getCell(variant.row, mapping.option3Value);
-        }
       }
 
       // SKU handling (auto-fix missing SKUs with deterministic fallback)
@@ -1057,6 +1155,70 @@ export function convertToShopifyProducts(
       }
       usedSkus.add(sku.toLowerCase());
       outRow["Variant SKU"] = sku;
+
+      // Option values on every variant row (auto-fill blank active options & deduplicate variant tuples per Shopify spec)
+      if (useDefaultOption) {
+        outRow["Option1 Value"] = "Default Title";
+      } else {
+        const resolvedValues: [string, string, string] = ["", "", ""];
+
+        if (activeOptionSlots.length === 0) {
+          resolvedValues[0] = `Variant ${vIdx + 1}`;
+        } else {
+          for (let sIdx = 0; sIdx < activeOptionSlots.length; sIdx += 1) {
+            const slot = activeOptionSlots[sIdx];
+            let val = getCell(variant.row, slot.valueCol);
+            if (!val) {
+              val = sIdx === 0 ? `Variant ${vIdx + 1}` : "Default";
+              pushWarning({
+                rowIndex: variant.rowIndex,
+                sku,
+                handle: uniqueHandle,
+                code: "GENERAL",
+                message: `Blank "${slot.name}" option value on row ${variant.rowIndex}; auto-filled "${val}" to prevent Shopify import rejection.`,
+              });
+            }
+            resolvedValues[sIdx] = val;
+          }
+        }
+
+        // Prevent duplicate (Option1, Option2, Option3) variant combinations under the same Handle
+        const lastActiveSlotIdx = Math.max(0, activeOptionSlots.length - 1);
+        const makeComboKey = (vals: [string, string, string]): string =>
+          vals.map((v) => v.trim().toLowerCase()).join("\u0000");
+
+        let comboKey = makeComboKey(resolvedValues);
+        if (seenVariantCombos.has(comboKey)) {
+          const originalTuple = resolvedValues.filter(Boolean).join(" / ");
+          const baseVal = resolvedValues[lastActiveSlotIdx] || `Variant ${vIdx + 1}`;
+          let disambiguated = `${baseVal} (${sku})`;
+          resolvedValues[lastActiveSlotIdx] = disambiguated;
+          comboKey = makeComboKey(resolvedValues);
+          let dupSeq = 2;
+          while (seenVariantCombos.has(comboKey)) {
+            disambiguated = `${baseVal} (${sku}-${dupSeq})`;
+            resolvedValues[lastActiveSlotIdx] = disambiguated;
+            comboKey = makeComboKey(resolvedValues);
+            dupSeq += 1;
+          }
+          pushWarning({
+            rowIndex: variant.rowIndex,
+            sku,
+            handle: uniqueHandle,
+            code: "GENERAL",
+            message: `Duplicate variant option combination "${originalTuple}" on row ${variant.rowIndex}; disambiguated to "${resolvedValues.filter(Boolean).join(" / ")}".`,
+          });
+        }
+        seenVariantCombos.add(comboKey);
+
+        outRow["Option1 Value"] = resolvedValues[0];
+        if (opt2Name) {
+          outRow["Option2 Value"] = resolvedValues[1];
+        }
+        if (opt3Name) {
+          outRow["Option3 Value"] = resolvedValues[2];
+        }
+      }
 
       // Inventory & standard variant metadata
       const qtyRaw =
@@ -1128,17 +1290,46 @@ export function convertToShopifyProducts(
         outRow["Variant Price"] = formatPrice(salePrice);
         outRow["Variant Compare At Price"] = formatPrice(finalCompareAt);
       } else if (regPrice !== null) {
+        if (salePrice !== null && salePrice >= regPrice) {
+          pushWarning({
+            rowIndex: variant.rowIndex,
+            sku,
+            handle: uniqueHandle,
+            code: "INVALID_PRICE",
+            message: `Ignored non-discounted sale price (${formatPrice(salePrice)} >= regular ${formatPrice(regPrice)}) on row ${variant.rowIndex}; kept regular price.`,
+          });
+        }
         outRow["Variant Price"] = formatPrice(regPrice);
-        outRow["Variant Compare At Price"] =
-          compareAtPrice !== null && compareAtPrice > regPrice
-            ? formatPrice(compareAtPrice)
-            : "";
+        if (compareAtPrice !== null && compareAtPrice > regPrice) {
+          outRow["Variant Compare At Price"] = formatPrice(compareAtPrice);
+        } else {
+          if (compareAtPrice !== null && compareAtPrice <= regPrice) {
+            pushWarning({
+              rowIndex: variant.rowIndex,
+              sku,
+              handle: uniqueHandle,
+              code: "INVALID_PRICE",
+              message: `Ignored compare-at price (${formatPrice(compareAtPrice)} <= price ${formatPrice(regPrice)}) on row ${variant.rowIndex}; left Compare At blank.`,
+            });
+          }
+          outRow["Variant Compare At Price"] = "";
+        }
       } else if (salePrice !== null) {
         outRow["Variant Price"] = formatPrice(salePrice);
-        outRow["Variant Compare At Price"] =
-          compareAtPrice !== null && compareAtPrice > salePrice
-            ? formatPrice(compareAtPrice)
-            : "";
+        if (compareAtPrice !== null && compareAtPrice > salePrice) {
+          outRow["Variant Compare At Price"] = formatPrice(compareAtPrice);
+        } else {
+          if (compareAtPrice !== null && compareAtPrice <= salePrice) {
+            pushWarning({
+              rowIndex: variant.rowIndex,
+              sku,
+              handle: uniqueHandle,
+              code: "INVALID_PRICE",
+              message: `Ignored compare-at price (${formatPrice(compareAtPrice)} <= price ${formatPrice(salePrice)}) on row ${variant.rowIndex}; left Compare At blank.`,
+            });
+          }
+          outRow["Variant Compare At Price"] = "";
+        }
       } else if (compareAtPrice !== null) {
         outRow["Variant Price"] = formatPrice(compareAtPrice);
         outRow["Variant Compare At Price"] = "";

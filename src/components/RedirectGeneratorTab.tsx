@@ -93,13 +93,13 @@ const CLEANUP_RULES = [
   },
   {
     id: "self-redirect",
-    label: "Drop self-redirects",
-    example: "from === to removed",
+    label: "Drop loops & flatten chains",
+    example: "Self/multi-hop loops dropped, A→B→C flattened",
   },
   {
     id: "reserved",
     label: "Flag Shopify reserved paths",
-    example: "/admin, /cart, /checkout, /orders",
+    example: "/admin, /cart, /checkout, /orders, /products",
   },
 ] as const;
 
@@ -128,6 +128,19 @@ function getWarningBadgeMeta(code: RedirectWarning["code"]): {
         label: "Self-Redirect Dropped",
         badgeClass: "bg-rose-50 text-rose-700 border border-rose-200/90",
         rowTintClass: "bg-rose-50/30",
+      };
+    case "REDIRECT_LOOP":
+      return {
+        label: "Redirect Loop Dropped",
+        badgeClass: "bg-rose-50 text-rose-700 border border-rose-200/90",
+        rowTintClass: "bg-rose-50/30",
+      };
+    case "REDIRECT_CHAIN":
+      return {
+        label: "Chain Flattened",
+        badgeClass:
+          "bg-indigo-50 text-indigo-700 border border-indigo-200/90",
+        rowTintClass: "bg-indigo-50/30",
       };
     case "INVALID_ROW":
       return {
@@ -217,6 +230,14 @@ export function RedirectGeneratorTab({
     setUploadError(null);
     try {
       const table = await parseSpreadsheetFile(file);
+      if (table.headers.length < 2 || table.rows.length === 0) {
+        setUploadError(
+          "No valid 2-column redirect rows found. Ensure the sheet has old_url and new_url columns with at least one row."
+        );
+        setUploadedRows([]);
+        setUploadedMeta(null);
+        return;
+      }
       const extracted = extractRedirectsFromTable(table);
       setUploadedRows(extracted);
       setUploadedMeta({
@@ -803,7 +824,7 @@ export function RedirectGeneratorTab({
                 <div className="text-[11px] font-semibold text-slate-800">
                   {rule.label}
                 </div>
-                <div className="mt-0.5 font-mono text-[10px] text-slate-500 truncate">
+                <div className="mt-0.5 font-mono text-[10px] text-slate-500 leading-snug break-words">
                   {rule.example}
                 </div>
               </div>
@@ -884,7 +905,7 @@ export function RedirectGeneratorTab({
               {result.stats.warnings > 0 ? "Review Needed" : "All Clear"}
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline gap-2">
             <span className="font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
               {result.stats.warnings.toLocaleString()}
             </span>
@@ -894,11 +915,23 @@ export function RedirectGeneratorTab({
                 {result.stats.selfRedirectsDropped === 1 ? "" : "s"} dropped
               </span>
             ) : null}
+            {result.stats.loopsDropped > 0 ? (
+              <span className="rounded-md bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-700 tabular-nums">
+                {result.stats.loopsDropped} loop
+                {result.stats.loopsDropped === 1 ? "" : "s"} dropped
+              </span>
+            ) : null}
+            {result.stats.chainsFlattened > 0 ? (
+              <span className="rounded-md bg-indigo-50 border border-indigo-200/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-700 tabular-nums">
+                {result.stats.chainsFlattened} chain
+                {result.stats.chainsFlattened === 1 ? "" : "s"} flattened
+              </span>
+            ) : null}
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
             {reservedRowCount > 0
               ? `${reservedRowCount} reserved Shopify path${reservedRowCount === 1 ? "" : "s"} flagged`
-              : "Reserved paths, self-redirects & invalid rows"}
+              : "Reserved paths, loops, chains, duplicates & invalid rows"}
           </p>
         </div>
       </section>
@@ -930,8 +963,9 @@ export function RedirectGeneratorTab({
                   <code className="font-mono">/admin</code>,{" "}
                   <code className="font-mono">/cart</code>,{" "}
                   <code className="font-mono">/checkout</code>,{" "}
-                  <code className="font-mono">/orders</code>) and rejects
-                  self-redirect loops.
+                  <code className="font-mono">/orders</code>,{" "}
+                  <code className="font-mono">/products</code>), drops
+                  self/multi-hop loops, and flattens redirect chains.
                 </p>
               </div>
             </div>
@@ -1071,7 +1105,7 @@ export function RedirectGeneratorTab({
             </p>
             <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
               {hasAnyInput
-                ? "All input rows were dropped as self-redirects or invalid rows. Check the warnings panel above for details."
+                ? "All input rows were dropped as self-redirects, redirect loops, or invalid rows. Check the warnings panel above for details."
                 : "Sync products from Tab 1, upload a 2-column .csv/.xlsx file, or paste old_url, new_url pairs to preview your Shopify 301 Redirects CSV."}
             </p>
           </div>
@@ -1092,15 +1126,15 @@ export function RedirectGeneratorTab({
             </button>
           </div>
         ) : (
-          <div className="max-h-[460px] overflow-auto">
-            <table className="w-full border-collapse text-left">
+          <div className="data-scroll max-h-[460px] overflow-auto">
+            <table className="w-full min-w-[640px] border-collapse text-left">
               <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                 <tr>
-                  <th className="w-14 px-4 py-2.5 font-mono">#</th>
-                  <th className="px-4 py-2.5">Redirect from</th>
+                  <th className="w-12 px-4 py-2.5 font-mono">#</th>
+                  <th className="min-w-[200px] px-4 py-2.5">Redirect from</th>
                   <th className="w-8 px-1 py-2.5 text-center" aria-hidden="true" />
-                  <th className="px-4 py-2.5">Redirect to</th>
-                  <th className="w-48 px-4 py-2.5 text-right">Status</th>
+                  <th className="min-w-[200px] px-4 py-2.5">Redirect to</th>
+                  <th className="w-36 px-4 py-2.5 text-right whitespace-nowrap">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -1118,10 +1152,10 @@ export function RedirectGeneratorTab({
                             : "hover:bg-slate-50/80"
                       }`}
                     >
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-400 tabular-nums">
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
                         {rowNumber}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-slate-900 break-all">
+                      <td className="px-4 py-2.5 font-mono text-xs text-slate-900 break-words">
                         <span className={isExcluded ? "line-through" : ""}>
                           {row.from}
                         </span>
@@ -1129,7 +1163,7 @@ export function RedirectGeneratorTab({
                       <td className="px-1 py-2.5 text-center text-slate-300">
                         <ArrowRight className="inline h-3.5 w-3.5" />
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-emerald-800 break-all">
+                      <td className="px-4 py-2.5 font-mono text-xs text-emerald-800 break-words">
                         <span className={isExcluded ? "line-through" : ""}>
                           {row.to}
                         </span>

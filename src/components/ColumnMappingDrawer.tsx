@@ -43,9 +43,9 @@ const MAPPING_SECTIONS: readonly MappingSectionSpec[] = [
     description: "Regular, sale, and compare-at/MSRP pricing plus variant stock quantities",
     fields: [
       { key: "regularPrice", label: "Price (Regular)", shopifyTarget: "Variant Price" },
-      { key: "salePrice", label: "Sale Price (WooCommerce)", shopifyTarget: "Variant Price (if < Regular)" },
-      { key: "compareAtPrice", label: "Compare At Price / MSRP", shopifyTarget: "Variant Compare At Price" },
-      { key: "inventoryQty", label: "Inventory Qty", shopifyTarget: "Variant Inventory Qty" },
+      { key: "salePrice", label: "Sale Price", shopifyTarget: "Sale → Price" },
+      { key: "compareAtPrice", label: "Compare At / MSRP", shopifyTarget: "Compare At Price" },
+      { key: "inventoryQty", label: "Inventory Qty", shopifyTarget: "Inventory Qty" },
     ],
   },
   {

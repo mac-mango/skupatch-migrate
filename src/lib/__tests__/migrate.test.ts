@@ -201,14 +201,14 @@ describe("Pricing rules & edge cases", () => {
     expect(bySku.get("SKU-REG")?.["Variant Price"]).toBe("45.90");
     expect(bySku.get("SKU-REG")?.["Variant Compare At Price"]).toBe("");
 
-    // Invalid & negative prices -> 0.00 + INVALID_PRICE warnings
+    // Invalid, negative, and non-discounted (sale >= regular) prices all emit INVALID_PRICE warnings
     expect(bySku.get("SKU-BAD")?.["Variant Price"]).toBe("0.00");
     expect(bySku.get("SKU-NEG")?.["Variant Price"]).toBe("0.00");
 
     const invalidPriceWarnings = result.warnings.filter(
       (w) => w.code === "INVALID_PRICE"
     );
-    expect(invalidPriceWarnings).toHaveLength(2);
+    expect(invalidPriceWarnings).toHaveLength(4);
   });
 
   it("supports WooCommerce id:<parentId> variation linking, duplicate handles, and orphan variations", () => {
@@ -640,5 +640,183 @@ describe("Shopify 301 Redirect Engine", () => {
     const lines = csv.split(/\r?\n/);
     expect(lines[0]).toBe("Redirect from,Redirect to");
     expect(lines[1]).toBe("/product/blue-mug,/products/blue-mug");
+  });
+
+  it("strips hashes after query strings, flags exact /products as reserved, flattens chains, and drops multi-hop loops", () => {
+    // Hash after query string stripped on full, bare-domain, and relative URLs
+    expect(
+      normalizeRedirectPath(
+        "https://oldstore.com/product/blue-mug/?utm_source=google#reviews"
+      )
+    ).toBe("/product/blue-mug?utm_source=google");
+    expect(
+      normalizeRedirectPath("oldstore.com/product/green-mug?color=green#specs")
+    ).toBe("/product/green-mug?color=green");
+    expect(normalizeRedirectPath("/shop/mug?size=lg#details")).toBe(
+      "/shop/mug?size=lg"
+    );
+
+    const result = processRedirects([
+      {
+        from: "oldstore.com/product/green-mug?color=green#specs",
+        to: "/products/green-mug#top",
+        sourceRow: 1,
+      },
+      // Redirect chain: /legacy-a -> /mid-b -> /products/final-c
+      { from: "/legacy-a", to: "/mid-b", sourceRow: 2 },
+      { from: "/mid-b", to: "/products/final-c", sourceRow: 3 },
+      // Multi-hop loop: /loop-1 -> /loop-2 -> /loop-1
+      { from: "/loop-1", to: "/loop-2", sourceRow: 4 },
+      { from: "/loop-2", to: "/loop-1", sourceRow: 5 },
+      // Reserved fixed path /products vs allowed deleted-product subpath /products/old-sku
+      { from: "/products", to: "/collections/all", sourceRow: 6 },
+      { from: "/products/old-sku", to: "/products/new-sku", sourceRow: 7 },
+    ]);
+
+    expect(result.stats.chainsFlattened).toBe(1);
+    expect(result.stats.loopsDropped).toBe(2);
+
+    const byFrom = new Map(result.rows.map((r) => [r.from, r]));
+    // Hash stripped from both from and to
+    expect(byFrom.get("/product/green-mug?color=green")?.to).toBe(
+      "/products/green-mug"
+    );
+    // Chain flattened: /legacy-a points directly to /products/final-c
+    expect(byFrom.get("/legacy-a")?.to).toBe("/products/final-c");
+    expect(byFrom.get("/mid-b")?.to).toBe("/products/final-c");
+    // Multi-hop loop dropped completely
+    expect(byFrom.has("/loop-1")).toBe(false);
+    expect(byFrom.has("/loop-2")).toBe(false);
+    // Exact /products flagged as reserved, /products/old-sku stays valid & unflagged
+    expect(byFrom.get("/products")?.hasReservedWarning).toBe(true);
+    expect(byFrom.get("/products/old-sku")?.hasReservedWarning).toBe(false);
+
+    const codes = new Set(result.warnings.map((w) => w.code));
+    expect(codes.has("REDIRECT_CHAIN")).toBe(true);
+    expect(codes.has("REDIRECT_LOOP")).toBe(true);
+    expect(codes.has("RESERVED_PATH")).toBe(true);
+
+    const csv = exportRedirectsCsv(result.rows);
+    expect(csv.split(/\r?\n/)[0]).toBe("Redirect from,Redirect to");
+  });
+});
+
+describe("Messy real-world Step 1 QA scenarios", () => {
+  it("handles 3-attribute WooCommerce variables, Cloudinary comma URLs, nested builders, inverted/$0/blank prices, duplicate tuples, trashed items, and European accents", () => {
+    expect(
+      slugifyHandle("Édition Spéciale Smørrebrød & Straße Alpine Jacket")
+    ).toBe("edition-speciale-smorrebrod-strasse-alpine-jacket");
+
+    const dirtyHtml =
+      '[vc_row full_width="stretch_row"][vc_column][vc_row_inner][vc_column_text]' +
+      '<div class="elementor-section"><div class="elementor-widget-container">' +
+      '<p>Weatherproof shell.</p><div class="specs"><ul><li>20k</li></ul></div>' +
+      "</div></div>[/vc_column_text][/vc_row_inner][/vc_column][/vc_row]" +
+      "[custom_box]Bonus note[/custom_box]<script>alert(1)</script>";
+    const cleaned = cleanWooHtml(dirtyHtml);
+    expect(cleaned.cleaned).not.toContain("[custom_box]");
+    expect(cleaned.cleaned).not.toContain("[/custom_box]");
+    expect(cleaned.cleaned).not.toContain("elementor-section");
+    expect(cleaned.cleaned).toContain('<div class="specs"><ul><li>20k</li></ul></div>');
+    expect(cleaned.cleaned).toContain("Bonus note");
+
+    const csv = [
+      "ID,Type,SKU,Name,Published,Description,Stock,Sale price,Regular price,Categories,Tags,Images,Parent,Attribute 1 name,Attribute 1 value(s),Attribute 2 name,Attribute 2 value(s),Attribute 3 name,Attribute 3 value(s)",
+      `900,variable,JACKET-ALP,"Édition Spéciale Smørrebrød & Straße Jacket",1,"${dirtyHtml.replace(/"/g, '""')}",,,,"Outerwear > Jackets","alpine, jacket","https://res.cloudinary.com/demo/image/upload/w_800,h_800,c_fill/jacket-1.jpg, https://cdn.example.com/jacket-2.jpg",,Size,"S, M, L",Color,"Obsidian, Moss",Material,"Ripstop, Waxed"`,
+      "901,variation,JKT-S-OBS-RIP,,1,,10,$199.00,$249.00,,,https://cdn.example.com/var-1.jpg,JACKET-ALP,Size,S,Color,Obsidian,Material,Ripstop",
+      "902,variation,JKT-M-MOS-ANY,,1,,5,299.00,249.00,,,,id:900,Size,M,Color,Moss,Material,",
+      "903,variation,JKT-L-OBS-WAX,,1,,0,,0.00 USD,,,,900,Size,L,Color,Obsidian,Material,Waxed",
+      "904,variation,,,1,,3,,,,,,JACKET-ALP,Size,S,Color,Obsidian,Material,Ripstop",
+      '910,simple,DRAFT-01,"Café Crème Cup",0,"<p>Draft</p>",15,,28.50 USD,Kitchen,cup,https://cdn.example.com/cup.jpg,,,,,,,',
+      '911,simple,TRASH-01,"Old Lamp",-1,"<p>Trashed</p>",0,,120.00,Lighting,lamp,,,,,,,,',
+    ].join("\n");
+
+    const table = parseCsvString(csv, "messy-woo.csv");
+    const { mapping } = autoDetectMapping(table.headers);
+    const result = convertToShopifyProducts(table, mapping, DEFAULT_OPTIONS);
+
+    const jacketRows = result.rows.filter(
+      (r) => r["Handle"] === "edition-speciale-smorrebrod-strasse-jacket"
+    );
+    expect(jacketRows).toHaveLength(4);
+    // 3 attributes set on first row only
+    expect(jacketRows[0]["Option1 Name"]).toBe("Size");
+    expect(jacketRows[0]["Option2 Name"]).toBe("Color");
+    expect(jacketRows[0]["Option3 Name"]).toBe("Material");
+    // Cloudinary comma URL preserved intact
+    expect(jacketRows[0]["Image Src"]).toBe(
+      "https://res.cloudinary.com/demo/image/upload/w_800,h_800,c_fill/jacket-1.jpg"
+    );
+    expect(jacketRows[1]["Image Src"]).toBe("https://cdn.example.com/jacket-2.jpg");
+    // Blank Option3 Value auto-filled to "Default"
+    expect(jacketRows[1]["Option3 Value"]).toBe("Default");
+    // Inverted sale price ignored -> regular 249.00 kept, compare-at blank
+    expect(jacketRows[1]["Variant Price"]).toBe("249.00");
+    expect(jacketRows[1]["Variant Compare At Price"]).toBe("");
+    // Trailing USD $0 price parsed cleanly
+    expect(jacketRows[2]["Variant Price"]).toBe("0.00");
+    // Duplicate (S, Obsidian, Ripstop) tuple disambiguated so Shopify won't reject
+    expect(jacketRows[3]["Option3 Value"]).not.toBe("Ripstop");
+    expect(jacketRows[3]["Option3 Value"]).toContain("Ripstop (");
+
+    // Draft (0) -> draft; Trashed (-1) -> archived
+    const draftRow = result.rows.find((r) => r["Variant SKU"] === "DRAFT-01");
+    expect(draftRow?.["Published"]).toBe("FALSE");
+    expect(draftRow?.["Status"]).toBe("draft");
+    expect(draftRow?.["Variant Price"]).toBe("28.50");
+
+    const trashRow = result.rows.find((r) => r["Variant SKU"] === "TRASH-01");
+    expect(trashRow?.["Published"]).toBe("FALSE");
+    expect(trashRow?.["Status"]).toBe("archived");
+
+    // Strict Shopify CSV serialization check: every row has exact SHOPIFY_HEADERS columns
+    const exportedCsv = exportToCsvString(result.headers, result.rows);
+    const reParsed = parseCsvString(exportedCsv, "exported.csv");
+    expect(reParsed.headers).toEqual(SHOPIFY_HEADERS);
+    expect(reParsed.rowCount).toBe(result.rows.length);
+  });
+
+  it("compacts non-contiguous supplier .xlsx options (Color + Material without Size) left-to-right with zero option gaps", async () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([]), "Instructions");
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([
+        ["Style Code", "Product Name", "Brand", "Color", "Material", "SKU", "Price", "MSRP", "Qty"],
+        ["SUP-TOTE", "Ürban Tote", "", "Charcoal", "Canvas", "TOTE-1", 48, 65, 25],
+        ["SUP-TOTE", "Ürban Tote", "Fjord Goods", "Olive", "", "TOTE-2", 68, 60, 12],
+      ]),
+      "Catalog"
+    );
+
+    const bytes = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+    const mockFile = {
+      name: "supplier-flat.xlsx",
+      arrayBuffer: async () => bytes,
+      text: async () => "",
+    } as unknown as File;
+
+    const table = await parseSpreadsheetFile(mockFile);
+    expect(table.sheetName).toBe("Catalog");
+
+    const { mapping } = autoDetectMapping(table.headers);
+    const result = convertToShopifyProducts(table, mapping, DEFAULT_OPTIONS);
+
+    expect(result.stats.products).toBe(1);
+    expect(result.stats.variants).toBe(2);
+    // Color shifted to Option1 and Material shifted to Option2 (zero Option1 gap!)
+    expect(result.rows[0]["Option1 Name"]).toBe("Color");
+    expect(result.rows[0]["Option1 Value"]).toBe("Charcoal");
+    expect(result.rows[0]["Option2 Name"]).toBe("Material");
+    expect(result.rows[0]["Option2 Value"]).toBe("Canvas");
+    expect(result.rows[0]["Option3 Name"]).toBe("");
+    // Vendor inherited from sibling row 2 because row 1 had blank Brand
+    expect(result.rows[0]["Vendor"]).toBe("Fjord Goods");
+    // Blank Material on row 2 auto-filled to "Default"
+    expect(result.rows[1]["Option1 Value"]).toBe("Olive");
+    expect(result.rows[1]["Option2 Value"]).toBe("Default");
+    // Inverted MSRP (60 <= 68) ignored with warning
+    expect(result.rows[1]["Variant Price"]).toBe("68.00");
+    expect(result.rows[1]["Variant Compare At Price"]).toBe("");
   });
 });

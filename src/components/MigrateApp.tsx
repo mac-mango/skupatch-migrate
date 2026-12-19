@@ -309,7 +309,7 @@ export function MigrateApp() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg max-w-md"
+          className="fixed top-20 right-5 z-40 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg max-w-md"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span className="leading-snug">{toastMessage}</span>

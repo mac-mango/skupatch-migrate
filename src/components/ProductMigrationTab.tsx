@@ -809,7 +809,7 @@ export function ProductMigrationTab({
                   type="button"
                   disabled={result.redirectSeeds.length === 0}
                   onClick={handleSendRedirects}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 hover:border-indigo-300 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-indigo-800 hover:bg-indigo-100 hover:border-indigo-300 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>Send Products to 301 Redirect Tab</span>
                   <span className="rounded-md bg-indigo-200/70 px-1.5 py-0.5 text-xs font-mono tabular-nums text-indigo-900">
