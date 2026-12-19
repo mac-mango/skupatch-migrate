@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +25,21 @@ import { ProductMigrationTab } from "./ProductMigrationTab";
 import { RedirectGeneratorTab } from "./RedirectGeneratorTab";
 
 type MigrateTabId = "products" | "redirects";
+
+function subscribeLocation(callback: () => void): () => void {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getTabFromUrl(): MigrateTabId {
+  return new URLSearchParams(window.location.search).get("tab") === "redirects"
+    ? "redirects"
+    : "products";
+}
+
+function getServerTab(): MigrateTabId {
+  return "products";
+}
 
 interface TabMeta {
   id: MigrateTabId;
@@ -56,7 +78,16 @@ const TABS: TabMeta[] = [
 ];
 
 export function MigrateApp() {
-  const [activeTab, setActiveTab] = useState<MigrateTabId>("products");
+  const urlTab = useSyncExternalStore(
+    subscribeLocation,
+    getTabFromUrl,
+    getServerTab
+  );
+  const [manualTab, setManualTab] = useState<MigrateTabId | null>(null);
+  const activeTab = manualTab ?? urlTab;
+  const setActiveTab = useCallback((tab: MigrateTabId) => {
+    setManualTab(tab);
+  }, []);
   const [redirectSeeds, setRedirectSeeds] = useState<ProductRedirectSeed[]>([]);
   const [redirectSourceName, setRedirectSourceName] = useState<string | null>(null);
   const [importRevision, setImportRevision] = useState(0);
@@ -94,7 +125,7 @@ export function MigrateApp() {
         } to 301 Redirect CSV Generator`
       );
     },
-    [showToast]
+    [setActiveTab, showToast]
   );
 
   const activeTabMeta = TABS.find((t) => t.id === activeTab) ?? TABS[0];
@@ -290,7 +321,22 @@ export function MigrateApp() {
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1"
+          >
+            <Link
+              href="/woocommerce-to-shopify-csv-converter"
+              className="text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              WooCommerce to Shopify CSV
+            </Link>
+            <Link
+              href="/shopify-301-redirect-csv-generator"
+              className="text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              301 Redirect CSV Generator
+            </Link>
             <a
               href="https://skupatch.com"
               target="_blank"
@@ -300,7 +346,7 @@ export function MigrateApp() {
               <span>skupatch.com</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
-          </div>
+          </nav>
         </div>
       </footer>
 

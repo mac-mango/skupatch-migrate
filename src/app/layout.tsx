@@ -21,8 +21,12 @@ const DESCRIPTION =
   "Convert WooCommerce product exports and supplier .xlsx spreadsheets into strict Shopify Product CSVs and clean 301 Redirect CSVs. 100% browser-local with zero uploads or OAuth.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://migrate.skupatch.com"),
   title: TITLE,
   description: DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
