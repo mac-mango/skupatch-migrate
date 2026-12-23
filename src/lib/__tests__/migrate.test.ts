@@ -759,18 +759,19 @@ describe("Messy real-world Step 1 QA scenarios", () => {
     expect(jacketRows[3]["Option3 Value"]).not.toBe("Ripstop");
     expect(jacketRows[3]["Option3 Value"]).toContain("Ripstop (");
 
-    // Draft (0) -> draft; Trashed (-1) -> archived
+    // Draft (0) & WooCommerce Draft (-1) -> draft; explicit "archived"/"trash" -> archived
     const draftRow = result.rows.find((r) => r["Variant SKU"] === "DRAFT-01");
     expect(draftRow?.["Published"]).toBe("FALSE");
     expect(draftRow?.["Status"]).toBe("draft");
     expect(draftRow?.["Variant Price"]).toBe("28.50");
 
-    const trashRow = result.rows.find((r) => r["Variant SKU"] === "TRASH-01");
-    expect(trashRow?.["Published"]).toBe("FALSE");
-    expect(trashRow?.["Status"]).toBe("archived");
+    const wooDraftRow = result.rows.find((r) => r["Variant SKU"] === "TRASH-01");
+    expect(wooDraftRow?.["Published"]).toBe("FALSE");
+    expect(wooDraftRow?.["Status"]).toBe("draft");
 
-    // Strict Shopify CSV serialization check: every row has exact SHOPIFY_HEADERS columns
+    // Strict Shopify CSV serialization check: every row has exact SHOPIFY_HEADERS columns + LF line endings
     const exportedCsv = exportToCsvString(result.headers, result.rows);
+    expect(exportedCsv).not.toContain("\r\n");
     const reParsed = parseCsvString(exportedCsv, "exported.csv");
     expect(reParsed.headers).toEqual(SHOPIFY_HEADERS);
     expect(reParsed.rowCount).toBe(result.rows.length);
@@ -818,5 +819,78 @@ describe("Messy real-world Step 1 QA scenarios", () => {
     // Inverted MSRP (60 <= 68) ignored with warning
     expect(result.rows[1]["Variant Price"]).toBe("68.00");
     expect(result.rows[1]["Variant Compare At Price"]).toBe("");
+  });
+
+  it("handles real WooCommerce multi-types (virtual/downloadable/grouped), parent Name fallback, weight/backorders/tax, and Shopify image-only continuation rows", () => {
+    const wooCsv = [
+      'ID,Type,SKU,Name,Published,"Tax status","Backorders allowed?","Weight (lbs)","Regular price",Parent,Images,"Attribute 1 name","Attribute 1 value(s)"',
+      '1,"simple, downloadable, virtual",DIG-01,"Digital Album",1,none,0,,15.00,,https://cdn.test/album.jpg,,',
+      '2,grouped,GRP-01,"Bundle Pack",1,taxable,0,,,,https://cdn.test/bundle.jpg,,',
+      '3,variable,ZAK-100,"Custom Shirt (Variable)",1,taxable,1,0.5,,,https://cdn.test/shirt.jpg,Size,"S, M"',
+      '4,variation,ZAK-100-S,"Custom Shirt - S",1,taxable,1,0.5,29.99,"Custom Shirt (Variable)",,,S',
+      '5,variation,ZAK-100-M,"Custom Shirt - M",1,taxable,0,0.6,29.99,"Custom Shirt (Variable)",,,M',
+      '6,simple,ARC-01,"Archived Hat",archived,taxable,0,0.25,20.00,,https://cdn.test/hat.jpg,,',
+    ].join("\n");
+
+    const table = parseCsvString(wooCsv, "real-woo.csv");
+    const { mapping } = autoDetectMapping(table.headers);
+    const res = convertToShopifyProducts(table, mapping, DEFAULT_OPTIONS);
+
+    const bySku = new Map(res.rows.map((r) => [r["Variant SKU"], r]));
+    // Digital/virtual -> Requires Shipping FALSE, Tax status none -> Taxable FALSE
+    expect(bySku.get("DIG-01")?.["Variant Requires Shipping"]).toBe("FALSE");
+    expect(bySku.get("DIG-01")?.["Variant Taxable"]).toBe("FALSE");
+    // Grouped -> forced to draft with warning
+    expect(bySku.get("GRP-01")?.["Published"]).toBe("FALSE");
+    expect(bySku.get("GRP-01")?.["Status"]).toBe("draft");
+    // Variations linked by parent Name ("Custom Shirt (Variable)") with 0 orphans!
+    expect(res.warnings.some((w) => w.code === "ORPHAN_VARIATION")).toBe(false);
+    expect(bySku.get("ZAK-100-S")?.["Handle"]).toBe("custom-shirt-variable");
+    expect(bySku.get("ZAK-100-S")?.["Variant Grams"]).toBe("227"); // 0.5 lbs -> 227g
+    expect(bySku.get("ZAK-100-S")?.["Variant Inventory Policy"]).toBe("continue");
+    expect(bySku.get("ZAK-100-M")?.["Variant Inventory Policy"]).toBe("deny");
+    // Explicit "archived" -> archived
+    expect(bySku.get("ARC-01")?.["Status"]).toBe("archived");
+
+    // Shopify-style CSV with image-only continuation rows must NOT turn into fake $0.00 variants
+    const shopifyCsv = [
+      "Handle,Title,Option1 Name,Option1 Value,Variant SKU,Variant Price,Image Src",
+      "derby-pack,Derby Backpack,Color,Black,PACK-BLK,89.00,https://cdn.test/pack-1.jpg",
+      "derby-pack,,,,,,https://cdn.test/pack-2.jpg",
+      "derby-pack,,,,,,https://cdn.test/pack-3.jpg",
+    ].join("\n");
+    const shopifyTable = parseCsvString(shopifyCsv, "shopify-export.csv");
+    const shopifyMap = autoDetectMapping(shopifyTable.headers).mapping;
+    const shopifyRes = convertToShopifyProducts(shopifyTable, shopifyMap, DEFAULT_OPTIONS);
+    expect(shopifyRes.stats.products).toBe(1);
+    expect(shopifyRes.stats.variants).toBe(1);
+    expect(shopifyRes.stats.extraImageRows).toBe(2);
+    expect(shopifyRes.warnings).toHaveLength(0);
+  });
+
+  it("enforces Shopify 2026 redirect rules (App Proxy prefixes, .html-to-extensionless guard, LF linefeeds, and fast O(N) chain resolution)", () => {
+    const res = processRedirects([
+      { from: "/a/proxy-app", to: "/pages/app", sourceRow: 1 },
+      { from: "/community/forum", to: "/blogs/news", sourceRow: 2 },
+      { from: "/tools/calculator", to: "/pages/calc", sourceRow: 3 },
+      { from: "/collections/vendors", to: "/collections/all", sourceRow: 4 },
+      { from: "/about.html", to: "/about", sourceRow: 5 },
+    ]);
+    expect(res.rows.every((r) => r.hasReservedWarning)).toBe(true);
+    const csv = exportRedirectsCsv(res.rows);
+    expect(csv).not.toContain("\r\n");
+
+    // 2,000-hop chain resolves linearly in well under 100ms
+    const hops = Array.from({ length: 2000 }, (_, i) => ({
+      from: `/c-${i}`,
+      to: `/c-${i + 1}`,
+      sourceRow: i + 1,
+    }));
+    const t0 = performance.now();
+    const chainRes = processRedirects(hops);
+    const elapsed = performance.now() - t0;
+    expect(chainRes.rows[0].to).toBe("/c-2000");
+    expect(chainRes.stats.chainsFlattened).toBe(1999);
+    expect(elapsed).toBeLessThan(150);
   });
 });

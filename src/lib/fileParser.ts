@@ -187,7 +187,7 @@ export function exportToCsvString(
       escapeChar: '"',
       delimiter: ",",
       header: true,
-      newline: "\r\n",
+      newline: "\n",
     }
   );
 }

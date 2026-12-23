@@ -27,6 +27,9 @@ const EXTRA_SHOPIFY_RESERVED_PREFIXES = [
   "/checkouts",
   "/apps",
   "/application",
+  "/a",
+  "/community",
+  "/tools",
   "/services",
 ] as const;
 
@@ -34,6 +37,8 @@ export const SHOPIFY_RESERVED_EXACT_PATHS = [
   "/products",
   "/collections",
   "/collections/all",
+  "/collections/vendors",
+  "/collections/types",
 ] as const;
 
 const BARE_DOMAIN_REGEX =
@@ -278,6 +283,13 @@ interface CandidateRedirect {
   toKey: string;
 }
 
+interface ResolvedChainInfo {
+  finalTo: string;
+  finalToKey: string;
+  hopCount: number;
+  isLoop: boolean;
+}
+
 export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
   const candidates: CandidateRedirect[] = [];
   const candidateByFrom = new Map<string, CandidateRedirect>();
@@ -356,53 +368,96 @@ export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
     candidates.push(candidate);
   }
 
-  // Pass 2: Detect multi-hop redirect loops & flatten redirect chains (A -> B -> C becomes A -> C)
+  // Pass 2: O(N) memoized redirect graph resolution (detects multi-hop loops & flattens A -> B -> C chains)
+  const resolvedCache = new Map<string, ResolvedChainInfo>();
+
+  const resolveCandidate = (startKey: string): ResolvedChainInfo => {
+    const cached = resolvedCache.get(startKey);
+    if (cached) return cached;
+
+    const pathNodes: CandidateRedirect[] = [];
+    const pathIndexByKey = new Map<string, number>();
+
+    let currKey = startKey;
+    while (candidateByFrom.has(currKey)) {
+      const existingCached = resolvedCache.get(currKey);
+      if (existingCached) {
+        // Propagate cached destination back through pathNodes in O(1) per node
+        for (let k = pathNodes.length - 1; k >= 0; k -= 1) {
+          const node = pathNodes[k];
+          resolvedCache.set(node.fromKey, {
+            finalTo: existingCached.finalTo,
+            finalToKey: existingCached.finalToKey,
+            hopCount: existingCached.hopCount + (pathNodes.length - k),
+            isLoop: existingCached.isLoop,
+          });
+        }
+        return resolvedCache.get(startKey)!;
+      }
+
+      if (pathIndexByKey.has(currKey)) {
+        // Cycle detected! Every node leading into or within the cycle resolves to isLoop = true
+        for (const node of pathNodes) {
+          resolvedCache.set(node.fromKey, {
+            finalTo: node.to,
+            finalToKey: node.toKey,
+            hopCount: pathNodes.length,
+            isLoop: true,
+          });
+        }
+        return resolvedCache.get(startKey)!;
+      }
+
+      const node = candidateByFrom.get(currKey)!;
+      pathIndexByKey.set(currKey, pathNodes.length);
+      pathNodes.push(node);
+      currKey = node.toKey;
+    }
+
+    const lastNode = pathNodes[pathNodes.length - 1];
+    const finalTo = lastNode.to;
+    const finalToKey = lastNode.toKey;
+
+    for (let k = pathNodes.length - 1; k >= 0; k -= 1) {
+      const node = pathNodes[k];
+      resolvedCache.set(node.fromKey, {
+        finalTo,
+        finalToKey,
+        hopCount: pathNodes.length - k,
+        isLoop: false,
+      });
+    }
+
+    return resolvedCache.get(startKey)!;
+  };
+
   const rows: RedirectOutputRow[] = [];
 
   for (const candidate of candidates) {
-    const visitedKeys = new Set<string>([candidate.fromKey]);
-    const hops: string[] = [candidate.from, candidate.to];
-    let currentTo = candidate.to;
-    let currentToKey = candidate.toKey;
-    let isLoop = false;
+    const resolved = resolveCandidate(candidate.fromKey);
 
-    while (candidateByFrom.has(currentToKey)) {
-      if (visitedKeys.has(currentToKey)) {
-        isLoop = true;
-        break;
-      }
-      visitedKeys.add(currentToKey);
-      const nextHop = candidateByFrom.get(currentToKey);
-      if (!nextHop) break;
-      currentTo = nextHop.to;
-      currentToKey = nextHop.toKey;
-      hops.push(currentTo);
-      if (visitedKeys.has(currentToKey)) {
-        isLoop = true;
-        break;
-      }
-    }
-
-    if (isLoop) {
+    if (resolved.isLoop) {
       loopsDropped += 1;
       pushWarning({
         rowIndex: candidate.rowIndex,
         from: candidate.from,
         to: candidate.to,
         code: "REDIRECT_LOOP",
-        message: `Dropped multi-hop redirect loop (${hops.join(" -> ")}) on row ${candidate.rowIndex}.`,
+        message: `Dropped multi-hop redirect loop starting at "${candidate.from}" -> "${candidate.to}" on row ${candidate.rowIndex}.`,
       });
       continue;
     }
 
-    if (hops.length > 2) {
+    const currentTo = resolved.finalTo;
+
+    if (resolved.hopCount > 1) {
       chainsFlattened += 1;
       pushWarning({
         rowIndex: candidate.rowIndex,
         from: candidate.from,
         to: currentTo,
         code: "REDIRECT_CHAIN",
-        message: `Flattened redirect chain (${hops.join(" -> ")}) directly to "${currentTo}" on row ${candidate.rowIndex}.`,
+        message: `Flattened ${resolved.hopCount}-hop redirect chain from "${candidate.from}" (via "${candidate.to}") directly to "${currentTo}" on row ${candidate.rowIndex}.`,
       });
     }
 
@@ -421,6 +476,26 @@ export function processRedirects(inputs: RedirectInputRow[]): RedirectResult {
         to: currentTo,
         code: "RESERVED_PATH",
         message: warningMessage,
+      });
+    }
+
+    // Shopify limitation: URLs ending in .html cannot redirect to the identical path without .html
+    const toPathOnlyLower = currentTo.toLowerCase().split("?")[0];
+    if (
+      pathOnlyLower.endsWith(".html") &&
+      pathOnlyLower.slice(0, -5) === toPathOnlyLower
+    ) {
+      const htmlWarning = `Shopify cannot redirect "${candidate.from}" to the same path without ".html" ("${currentTo}").`;
+      if (!warningMessage) {
+        warningMessage = htmlWarning;
+      }
+      hasReservedWarning = true;
+      pushWarning({
+        rowIndex: candidate.rowIndex,
+        from: candidate.from,
+        to: currentTo,
+        code: "RESERVED_PATH",
+        message: htmlWarning,
       });
     }
 
@@ -458,7 +533,7 @@ export function exportRedirectsCsv(rows: RedirectOutputRow[]): string {
       escapeChar: '"',
       delimiter: ",",
       header: true,
-      newline: "\r\n",
+      newline: "\n",
     }
   );
 }

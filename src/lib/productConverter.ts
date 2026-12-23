@@ -195,7 +195,14 @@ export function autoDetectMapping(headers: string[]): {
   );
   const published = findMatchingHeader(
     headers,
-    ["published", "status", "is published", "active"],
+    [
+      "published",
+      "published on online store",
+      "product online",
+      "status",
+      "is published",
+      "active",
+    ],
     used
   );
   const description = findMatchingHeader(
@@ -247,9 +254,11 @@ export function autoDetectMapping(headers: string[]): {
     headers,
     [
       "compare at price",
+      "compare-at price",
       "variant compare at price",
       "compare at",
       "msrp",
+      "msrp price",
       "list price",
       "retail price",
       "rrp",
@@ -286,8 +295,10 @@ export function autoDetectMapping(headers: string[]): {
       "images",
       "image",
       "image src",
+      "product image url",
       "image url",
       "image urls",
+      "base image",
       "photo",
       "photo url",
       "picture",
@@ -306,6 +317,7 @@ export function autoDetectMapping(headers: string[]): {
     [
       "stock",
       "variant inventory qty",
+      "inventory quantity",
       "inventory qty",
       "inventory",
       "qty",
@@ -323,7 +335,15 @@ export function autoDetectMapping(headers: string[]): {
   );
   const handle = findMatchingHeader(
     headers,
-    ["handle", "slug", "url slug", "permalink", "product slug", "url handle"],
+    [
+      "handle",
+      "url handle",
+      "url key",
+      "slug",
+      "url slug",
+      "permalink",
+      "product slug",
+    ],
     used
   );
 
@@ -623,10 +643,12 @@ function parsePublishedStatus(raw: string): {
   status: "active" | "draft" | "archived";
 } {
   const norm = raw.trim().toLowerCase();
-  if (norm === "-1" || norm === "trash" || norm === "trashed" || norm === "archived") {
+  if (norm === "trash" || norm === "trashed" || norm === "archived") {
     return { published: "FALSE", status: "archived" };
   }
+  // In WooCommerce CSV exports: 1 = published, 0 = private, -1 = draft
   if (
+    norm === "-1" ||
     norm === "0" ||
     norm === "false" ||
     norm === "no" ||
@@ -638,6 +660,65 @@ function parsePublishedStatus(raw: string): {
     return { published: "FALSE", status: "draft" };
   }
   return { published: "TRUE", status: "active" };
+}
+
+function parseWooTypeTokens(rawType: string): Set<string> {
+  return new Set(
+    rawType
+      .split(",")
+      .map((token) => token.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+function isVariableParentType(tokens: Set<string>): boolean {
+  return tokens.has("variable") || tokens.has("variable-subscription");
+}
+
+function isVariationType(tokens: Set<string>): boolean {
+  return tokens.has("variation") || tokens.has("subscription_variation");
+}
+
+function parseWeightToGrams(raw: string, unitHeader: string): string {
+  const trimmed = raw.trim().replace(/,/g, "");
+  if (!trimmed) return "0";
+  const match = trimmed.match(/^(-?\d*(?:\.\d+)?)\s*(kg|g|grams|lb|lbs|oz)?$/i);
+  if (!match || !match[1]) return "0";
+  const numeric = Number.parseFloat(match[1]);
+  if (!Number.isFinite(numeric) || numeric <= 0) return "0";
+
+  const inlineUnit = (match[2] ?? "").toLowerCase();
+  const headerLower = unitHeader.toLowerCase();
+  let multiplier = 1;
+  if (inlineUnit === "kg" || (!inlineUnit && headerLower.includes("(kg)"))) {
+    multiplier = 1000;
+  } else if (
+    inlineUnit === "lb" ||
+    inlineUnit === "lbs" ||
+    (!inlineUnit && (headerLower.includes("(lbs)") || headerLower.includes("(lb)")))
+  ) {
+    multiplier = 453.59237;
+  } else if (inlineUnit === "oz" || (!inlineUnit && headerLower.includes("(oz)"))) {
+    multiplier = 28.34952;
+  }
+
+  return String(Math.round(numeric * multiplier));
+}
+
+function parseBackordersPolicy(raw: string): "deny" | "continue" {
+  const norm = raw.trim().toLowerCase();
+  if (norm === "1" || norm === "yes" || norm === "true" || norm === "notify" || norm === "continue") {
+    return "continue";
+  }
+  return "deny";
+}
+
+function parseTaxableFlag(raw: string): "TRUE" | "FALSE" {
+  const norm = raw.trim().toLowerCase();
+  if (norm === "none" || norm === "0" || norm === "false" || norm === "no" || norm === "exempt") {
+    return "FALSE";
+  }
+  return "TRUE";
 }
 
 function extractImageUrls(raw: string): string[] {
@@ -719,8 +800,12 @@ interface IndexedInputRow {
 interface ProductGroup {
   parentRow?: IndexedInputRow;
   variants: IndexedInputRow[];
+  extraImages: string[];
   fallbackParentKey?: string;
 }
+
+const SHOPIFY_MAX_VARIANTS_PER_PRODUCT = 2048;
+const SHOPIFY_MAX_MEDIA_PER_PRODUCT = 250;
 
 function buildEmptyShopifyRow(headers: string[]): ShopifyProductRow {
   const record: ShopifyProductRow = {};
@@ -753,11 +838,54 @@ export function convertToShopifyProducts(
     });
   };
 
-  // Detect optional ID column for WooCommerce `id:123` parent links
+  // Detect optional WooCommerce / Shopify / Magento metadata columns
   const idHeader =
     table.headers.find((h) => {
       const n = normalizeHeaderKey(h);
       return n === "id" || n === "product id" || n === "post id";
+    }) ?? "";
+
+  const weightHeader =
+    table.headers.find((h) => {
+      const n = normalizeHeaderKey(h);
+      return (
+        n === "variant grams" ||
+        n === "weight value (grams)" ||
+        n === "weight (g)" ||
+        n === "weight (kg)" ||
+        n === "weight (lbs)" ||
+        n === "weight (lb)" ||
+        n === "weight (oz)" ||
+        n === "weight"
+      );
+    }) ?? "";
+
+  const backordersHeader =
+    table.headers.find((h) => {
+      const n = normalizeHeaderKey(h);
+      return (
+        n === "backorders allowed?" ||
+        n === "backorders allowed" ||
+        n === "allow backorders" ||
+        n === "variant inventory policy" ||
+        n === "continue selling when out of stock"
+      );
+    }) ?? "";
+
+  const taxStatusHeader =
+    table.headers.find((h) => {
+      const n = normalizeHeaderKey(h);
+      return (
+        n === "tax status" ||
+        n === "variant taxable" ||
+        n === "charge tax"
+      );
+    }) ?? "";
+
+  const requiresShippingHeader =
+    table.headers.find((h) => {
+      const n = normalizeHeaderKey(h);
+      return n === "variant requires shipping" || n === "requires shipping";
     }) ?? "";
 
   const indexedRows: IndexedInputRow[] = table.rows.map((row, idx) => ({
@@ -768,29 +896,26 @@ export function convertToShopifyProducts(
   const hasWooTypes =
     mapping.type !== "" &&
     indexedRows.some((item) => {
-      const t = getCell(item.row, mapping.type).toLowerCase();
-      return (
-        t === "variable" ||
-        t === "variation" ||
-        t === "variable-subscription" ||
-        t === "subscription_variation"
-      );
+      const tokens = parseWooTypeTokens(getCell(item.row, mapping.type));
+      return isVariableParentType(tokens) || isVariationType(tokens);
     });
 
   const groups: ProductGroup[] = [];
 
   if (hasWooTypes) {
     const parentLookup = new Map<string, ProductGroup>();
+    const parentNameLookup = new Map<string, ProductGroup>();
     const orphanLookup = new Map<string, ProductGroup>();
 
     // Pass 1: Register simple products and variable parents in sheet order
     for (const item of indexedRows) {
-      const rowType = getCell(item.row, mapping.type).toLowerCase();
+      const typeTokens = parseWooTypeTokens(getCell(item.row, mapping.type));
 
-      if (rowType === "variable" || rowType === "variable-subscription") {
+      if (isVariableParentType(typeTokens)) {
         const group: ProductGroup = {
           parentRow: item,
           variants: [],
+          extraImages: [],
         };
         groups.push(group);
 
@@ -804,20 +929,31 @@ export function convertToShopifyProducts(
           parentLookup.set(parentId.toLowerCase(), group);
           parentLookup.set(`id:${parentId.toLowerCase()}`, group);
         }
-      } else if (
-        rowType !== "variation" &&
-        rowType !== "subscription_variation"
-      ) {
+
+        // Fallback index by parent Name / slug for exports where variations reference parent title
+        const parentName = getCell(item.row, mapping.title);
+        if (parentName) {
+          const normName = parentName.toLowerCase();
+          if (!parentNameLookup.has(normName)) {
+            parentNameLookup.set(normName, group);
+          }
+          const slugName = slugifyHandle(parentName);
+          if (!parentNameLookup.has(slugName)) {
+            parentNameLookup.set(slugName, group);
+          }
+        }
+      } else if (!isVariationType(typeTokens)) {
         groups.push({
           variants: [item],
+          extraImages: [],
         });
       }
     }
 
     // Pass 2: Attach variation rows to their parent variable products
     for (const item of indexedRows) {
-      const rowType = getCell(item.row, mapping.type).toLowerCase();
-      if (rowType !== "variation" && rowType !== "subscription_variation") {
+      const typeTokens = parseWooTypeTokens(getCell(item.row, mapping.type));
+      if (!isVariationType(typeTokens)) {
         continue;
       }
 
@@ -829,7 +965,9 @@ export function convertToShopifyProducts(
 
       const matchedGroup =
         (normParent ? parentLookup.get(normParent) : undefined) ??
-        (strippedIdParent ? parentLookup.get(strippedIdParent) : undefined);
+        (strippedIdParent ? parentLookup.get(strippedIdParent) : undefined) ??
+        (normParent ? parentNameLookup.get(normParent) : undefined) ??
+        (rawParent ? parentNameLookup.get(slugifyHandle(rawParent)) : undefined);
 
       if (matchedGroup) {
         matchedGroup.variants.push(item);
@@ -851,6 +989,7 @@ export function convertToShopifyProducts(
         } else {
           const orphanGroup: ProductGroup = {
             variants: [item],
+            extraImages: [],
             fallbackParentKey: rawParent || undefined,
           };
           orphanLookup.set(orphanKey, orphanGroup);
@@ -874,13 +1013,19 @@ export function convertToShopifyProducts(
       }
     }
   } else {
-    // Generic / distributor sheet mode: group by mapped parent, handle, or identical title with options
+    // Generic / distributor / Shopify sheet mode: group by mapped parent, handle, or identical title with options
     const groupByKey = new Map<string, ProductGroup>();
 
     for (const item of indexedRows) {
       const parentVal = getCell(item.row, mapping.parent);
       const handleVal = getCell(item.row, mapping.handle);
       const titleVal = getCell(item.row, mapping.title);
+      const skuVal = getCell(item.row, mapping.sku);
+      const priceVal =
+        getCell(item.row, mapping.regularPrice) ||
+        getCell(item.row, mapping.salePrice) ||
+        getCell(item.row, mapping.compareAtPrice);
+      const imgVal = getCell(item.row, mapping.images);
       const hasAnyOption =
         getCell(item.row, mapping.option1Value) !== "" ||
         getCell(item.row, mapping.option2Value) !== "" ||
@@ -901,11 +1046,26 @@ export function convertToShopifyProducts(
       if (groupKey && groupByKey.has(groupKey)) {
         const existing = groupByKey.get(groupKey);
         if (existing) {
-          existing.variants.push(item);
+          // Detect Shopify-style image-only continuation rows (Handle + Image Src only, no variant fields)
+          const isImageOnlyContinuation =
+            Boolean(imgVal) &&
+            !titleVal &&
+            !skuVal &&
+            !priceVal &&
+            !hasAnyOption;
+
+          if (isImageOnlyContinuation) {
+            for (const url of extractImageUrls(imgVal)) {
+              existing.extraImages.push(url);
+            }
+          } else {
+            existing.variants.push(item);
+          }
         }
       } else {
         const group: ProductGroup = {
           variants: [item],
+          extraImages: [],
         };
         groups.push(group);
         if (groupKey) {
@@ -1028,7 +1188,42 @@ export function convertToShopifyProducts(
     const publishedRaw =
       getCell(parentRow, mapping.published) ||
       getCell(firstVariant.row, mapping.published);
-    const { published, status } = parsePublishedStatus(publishedRaw);
+    const parsedPub = parsePublishedStatus(publishedRaw);
+    let published = parsedPub.published;
+    let status = parsedPub.status;
+
+    const productTypeTokens = parseWooTypeTokens(
+      getCell(parentRow, mapping.type) || getCell(firstVariant.row, mapping.type)
+    );
+    if (productTypeTokens.has("grouped")) {
+      published = "FALSE";
+      status = "draft";
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `WooCommerce "grouped" product "${title}" set to draft—Shopify requires recreating grouped bundles with Shopify Bundles.`,
+      });
+    } else if (productTypeTokens.has("external")) {
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `WooCommerce "external" affiliate product "${title}" converted as standard product; review external link behavior in Shopify.`,
+      });
+    }
+
+    if (group.variants.length > SHOPIFY_MAX_VARIANTS_PER_PRODUCT) {
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `"${title}" has ${group.variants.length} variants, exceeding Shopify's ${SHOPIFY_MAX_VARIANTS_PER_PRODUCT}-variant product limit.`,
+      });
+    }
 
     // Resolve & compact active Options left-to-right so Shopify never sees Option gaps (e.g. Option1 blank with Option2 populated)
     const isMultiVariant =
@@ -1083,7 +1278,7 @@ export function convertToShopifyProducts(
     const opt2Name = activeOptionSlots[1]?.name ?? "";
     const opt3Name = activeOptionSlots[2]?.name ?? "";
 
-    // Collect deduplicated ordered images (parent images first, then variant images)
+    // Collect deduplicated ordered images (parent images first, then variant images, then folded image-only continuation rows)
     const productImages: string[] = [];
     const seenImages = new Set<string>();
     const addProductImage = (url: string): void => {
@@ -1104,6 +1299,20 @@ export function convertToShopifyProducts(
       }
       return urls[0] ?? "";
     });
+
+    for (const url of group.extraImages) {
+      addProductImage(url);
+    }
+
+    if (!options.stripImageColumns && productImages.length > SHOPIFY_MAX_MEDIA_PER_PRODUCT) {
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `"${title}" has ${productImages.length} images; Shopify caps product media at ${SHOPIFY_MAX_MEDIA_PER_PRODUCT} and silently drops overflow.`,
+      });
+    }
 
     // Track emitted (Option1, Option2, Option3) combinations per product to prevent Shopify duplicate-variant rejections
     const seenVariantCombos = new Set<string>();
@@ -1220,20 +1429,50 @@ export function convertToShopifyProducts(
         }
       }
 
-      // Inventory & standard variant metadata
+      // Inventory, weight, shipping, backorders & tax metadata (aligned with Shopify 2026 CSV spec)
       const qtyRaw =
         getCell(variant.row, mapping.inventoryQty) ||
         getCell(parentRow, mapping.inventoryQty);
       const parsedQty = parseInventoryQty(qtyRaw);
 
-      outRow["Variant Grams"] = "0";
+      const weightRaw =
+        getCell(variant.row, weightHeader) || getCell(parentRow, weightHeader);
+      const backordersRaw =
+        getCell(variant.row, backordersHeader) ||
+        getCell(parentRow, backordersHeader);
+      const taxStatusRaw =
+        getCell(variant.row, taxStatusHeader) ||
+        getCell(parentRow, taxStatusHeader);
+      const reqShipRaw =
+        getCell(variant.row, requiresShippingHeader) ||
+        getCell(parentRow, requiresShippingHeader);
+
+      const variantTypeTokens = parseWooTypeTokens(
+        getCell(variant.row, mapping.type)
+      );
+      const isDigitalOrVirtual =
+        productTypeTokens.has("virtual") ||
+        productTypeTokens.has("downloadable") ||
+        variantTypeTokens.has("virtual") ||
+        variantTypeTokens.has("downloadable");
+
+      const reqShipNorm = reqShipRaw.trim().toLowerCase();
+      const requiresShipping: "TRUE" | "FALSE" =
+        isDigitalOrVirtual ||
+        reqShipNorm === "false" ||
+        reqShipNorm === "0" ||
+        reqShipNorm === "no"
+          ? "FALSE"
+          : "TRUE";
+
+      outRow["Variant Grams"] = parseWeightToGrams(weightRaw, weightHeader);
       outRow["Variant Inventory Tracker"] = parsedQty !== null ? "shopify" : "";
       outRow["Variant Inventory Qty"] =
         parsedQty !== null ? String(parsedQty) : "0";
-      outRow["Variant Inventory Policy"] = "deny";
+      outRow["Variant Inventory Policy"] = parseBackordersPolicy(backordersRaw);
       outRow["Variant Fulfillment Service"] = "manual";
-      outRow["Variant Requires Shipping"] = "TRUE";
-      outRow["Variant Taxable"] = "TRUE";
+      outRow["Variant Requires Shipping"] = requiresShipping;
+      outRow["Variant Taxable"] = parseTaxableFlag(taxStatusRaw);
 
       // Strict Pricing Rule (supports both WooCommerce Regular/Sale and Distributor Price/Compare At)
       const regRaw =

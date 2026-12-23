@@ -247,6 +247,20 @@ export function ProductMigrationTab({
     });
   }, [result]);
 
+  const estimatedCsvBytes = useMemo(() => {
+    if (!result || result.rows.length === 0) return 0;
+    let chars = result.headers.join(",").length + 1;
+    for (const row of result.rows) {
+      for (const h of result.headers) {
+        chars += (row[h]?.length ?? 0) + 1;
+      }
+      chars += 1;
+    }
+    return chars;
+  }, [result]);
+
+  const exceedsShopifySizeLimit = estimatedCsvBytes > 15 * 1024 * 1024;
+
   const handleDownloadCsv = useCallback(() => {
     if (!result || result.rows.length === 0) return;
     const csv = exportToCsvString(result.headers, result.rows);
@@ -745,6 +759,22 @@ export function ProductMigrationTab({
                 })}
               </ul>
             </section>
+          ) : null}
+
+          {/* 4c. Shopify 15 MB CSV Import Cap Warning */}
+          {exceedsShopifySizeLimit ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+              <div>
+                <span className="font-semibold">
+                  Estimated CSV size (~{(estimatedCsvBytes / (1024 * 1024)).toFixed(1)} MB) exceeds Shopify&apos;s 15 MB import limit.
+                </span>{" "}
+                Split the downloaded CSV along product Handle boundaries into chunks under 15 MB before importing into Shopify Admin.
+              </div>
+            </div>
           ) : null}
 
           {/* 5. Primary Export Actions + Live Preview Table */}
