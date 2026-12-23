@@ -109,7 +109,7 @@ describe("Sample WooCommerce 12-row dataset & Shopify conversion", () => {
       "heavyweight-merino-crewneck-sweater"
     );
     expect(merinoExtraImg["Image Src"]).toBe(
-      "https://cdn.example-store.com/media/merino-fit-guide.jpg"
+      "https://migrate.skupatch.com/sample-images/merino-fit-guide.jpg"
     );
     expect(merinoExtraImg["Image Position"]).toBe("5");
     for (const header of SHOPIFY_HEADERS) {
@@ -892,5 +892,53 @@ describe("Messy real-world Step 1 QA scenarios", () => {
     expect(chainRes.rows[0].to).toBe("/c-2000");
     expect(chainRes.stats.chainsFlattened).toBe(1999);
     expect(elapsed).toBeLessThan(150);
+  });
+
+  it("enforces Shopify image URL rules (upgrades // to https://, skips relative paths) and caps Image Alt Text (512) and Tags (250 tags / 255 chars)", () => {
+    const longTitle = "A".repeat(600);
+    const oversizedTag = "T".repeat(300);
+    const manyTags = [
+      oversizedTag,
+      ...Array.from({ length: 260 }, (_, i) => `tag-${i + 1}`),
+    ].join(", ");
+
+    const csv = [
+      "Type,SKU,Name,Regular price,Tags,Images",
+      `simple,IMG-01,"${longTitle}",49.99,"${manyTags}","//cdn.store.test/hero.jpg, /wp-content/uploads/local.jpg, https://cdn.store.test/my photo.jpg"`,
+      `simple,IMG-02,"Relative Only",19.99,"ok","relative-file.jpg"`,
+    ].join("\n");
+
+    const table = parseCsvString(csv, "shopify-guards.csv");
+    const { mapping } = autoDetectMapping(table.headers);
+    const res = convertToShopifyProducts(table, mapping, DEFAULT_OPTIONS);
+
+    const img01Rows = res.rows.filter((r) => r["Handle"] === res.rows[0]["Handle"]);
+    // Protocol-relative upgraded + space-encoded valid HTTPS kept; relative /wp-content/... skipped
+    expect(img01Rows).toHaveLength(2);
+    expect(img01Rows[0]["Image Src"]).toBe("https://cdn.store.test/hero.jpg");
+    expect(img01Rows[1]["Image Src"]).toBe("https://cdn.store.test/my%20photo.jpg");
+    // Image Alt Text capped at 512 chars
+    expect(img01Rows[0]["Image Alt Text"].length).toBe(512);
+    // Tags capped at 250 unique tags and 255 chars per tag
+    const emittedTags = img01Rows[0]["Tags"].split(", ");
+    expect(emittedTags).toHaveLength(250);
+    expect(emittedTags[0].length).toBe(255);
+
+    // Relative-only row emits blank Image Src instead of poisoning Shopify CSV
+    const img02Row = res.rows.find((r) => r["Variant SKU"] === "IMG-02");
+    expect(img02Row?.["Image Src"]).toBe("");
+
+    // INVALID_IMAGE_URL warnings emitted for protocol upgrade and skipped relative URLs
+    const imgWarnings = res.warnings.filter((w) => w.code === "INVALID_IMAGE_URL");
+    expect(imgWarnings.length).toBeGreaterThanOrEqual(3);
+
+    // When stripImageColumns is true, image URL warnings are suppressed
+    const stripped = convertToShopifyProducts(table, mapping, {
+      ...DEFAULT_OPTIONS,
+      stripImageColumns: true,
+    });
+    expect(stripped.warnings.some((w) => w.code === "INVALID_IMAGE_URL")).toBe(
+      false
+    );
   });
 });

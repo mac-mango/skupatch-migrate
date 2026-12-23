@@ -45,6 +45,7 @@ export interface MigrationWarning {
   code:
     | "MISSING_SKU"
     | "INVALID_PRICE"
+    | "INVALID_IMAGE_URL"
     | "STRIPPED_SHORTCODE"
     | "ORPHAN_VARIATION"
     | "DUPLICATE_HANDLE"

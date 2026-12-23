@@ -721,12 +721,25 @@ function parseTaxableFlag(raw: string): "TRUE" | "FALSE" {
   return "TRUE";
 }
 
-function extractImageUrls(raw: string): string[] {
+interface ExtractedImages {
+  urls: string[];
+  upgradedProtocolRelativeCount: number;
+  skippedInvalidUrls: string[];
+}
+
+function extractImageUrls(raw: string): ExtractedImages {
   if (!raw || raw.trim() === "") {
-    return [];
+    return {
+      urls: [],
+      upgradedProtocolRelativeCount: 0,
+      skippedInvalidUrls: [],
+    };
   }
 
   const urls: string[] = [];
+  const skippedInvalidUrls: string[] = [];
+  let upgradedProtocolRelativeCount = 0;
+
   // Only split on commas when followed by the start of another URL, preserving commas inside CDN transform paths (e.g., Cloudinary w_800,h_800)
   const segments = raw
     .split(/[\n|]/)
@@ -735,16 +748,22 @@ function extractImageUrls(raw: string): string[] {
   for (const segment of segments) {
     const trimmed = segment.trim().replace(/,+$/, "").trim();
     if (!trimmed) continue;
-    if (
-      /^https?:\/\/\S+/i.test(trimmed) ||
-      /^\/\/\S+/.test(trimmed) ||
-      /^\/\S+/.test(trimmed)
-    ) {
-      urls.push(trimmed);
+
+    if (/^https?:\/\/[^/\s]+\S*/i.test(trimmed)) {
+      urls.push(trimmed.replace(/ /g, "%20"));
+    } else if (/^\/\/[^/\s]+\S*/.test(trimmed)) {
+      urls.push(`https:${trimmed.replace(/ /g, "%20")}`);
+      upgradedProtocolRelativeCount += 1;
+    } else {
+      skippedInvalidUrls.push(trimmed);
     }
   }
 
-  return urls;
+  return {
+    urls,
+    upgradedProtocolRelativeCount,
+    skippedInvalidUrls,
+  };
 }
 
 function extractPrimaryCategory(rawCategories: string): string {
@@ -755,22 +774,51 @@ function extractPrimaryCategory(rawCategories: string): string {
   return first;
 }
 
-function normalizeTags(rawTags: string): string {
+const SHOPIFY_MAX_VARIANTS_PER_PRODUCT = 2048;
+const SHOPIFY_MAX_MEDIA_PER_PRODUCT = 250;
+const SHOPIFY_MAX_IMAGE_ALT_LENGTH = 512;
+const SHOPIFY_MAX_TAGS_PER_PRODUCT = 250;
+const SHOPIFY_MAX_TAG_LENGTH = 255;
+
+interface NormalizedTagsResult {
+  tags: string;
+  droppedOverflowCount: number;
+  truncatedTagCount: number;
+}
+
+function normalizeTags(rawTags: string): NormalizedTagsResult {
   if (!rawTags || rawTags.trim() === "") {
-    return "";
+    return { tags: "", droppedOverflowCount: 0, truncatedTagCount: 0 };
   }
   const seen = new Set<string>();
   const tags: string[] = [];
+  let droppedOverflowCount = 0;
+  let truncatedTagCount = 0;
+
   for (const part of rawTags.split(",")) {
-    const trimmed = part.trim();
+    let trimmed = part.trim();
+    if (!trimmed) continue;
+    if (trimmed.length > SHOPIFY_MAX_TAG_LENGTH) {
+      trimmed = trimmed.slice(0, SHOPIFY_MAX_TAG_LENGTH).trim();
+      truncatedTagCount += 1;
+    }
     if (!trimmed) continue;
     const key = trimmed.toLowerCase();
     if (!seen.has(key)) {
+      if (tags.length >= SHOPIFY_MAX_TAGS_PER_PRODUCT) {
+        droppedOverflowCount += 1;
+        continue;
+      }
       seen.add(key);
       tags.push(trimmed);
     }
   }
-  return tags.join(", ");
+
+  return {
+    tags: tags.join(", "),
+    droppedOverflowCount,
+    truncatedTagCount,
+  };
 }
 
 function getCell(row: Record<string, string> | undefined, colName: string): string {
@@ -797,15 +845,17 @@ interface IndexedInputRow {
   rowIndex: number; // 1-based data row index
 }
 
+interface ExtraImageCell {
+  raw: string;
+  rowIndex: number;
+}
+
 interface ProductGroup {
   parentRow?: IndexedInputRow;
   variants: IndexedInputRow[];
-  extraImages: string[];
+  extraImageCells: ExtraImageCell[];
   fallbackParentKey?: string;
 }
-
-const SHOPIFY_MAX_VARIANTS_PER_PRODUCT = 2048;
-const SHOPIFY_MAX_MEDIA_PER_PRODUCT = 250;
 
 function buildEmptyShopifyRow(headers: string[]): ShopifyProductRow {
   const record: ShopifyProductRow = {};
@@ -915,7 +965,7 @@ export function convertToShopifyProducts(
         const group: ProductGroup = {
           parentRow: item,
           variants: [],
-          extraImages: [],
+          extraImageCells: [],
         };
         groups.push(group);
 
@@ -945,7 +995,7 @@ export function convertToShopifyProducts(
       } else if (!isVariationType(typeTokens)) {
         groups.push({
           variants: [item],
-          extraImages: [],
+          extraImageCells: [],
         });
       }
     }
@@ -989,7 +1039,7 @@ export function convertToShopifyProducts(
         } else {
           const orphanGroup: ProductGroup = {
             variants: [item],
-            extraImages: [],
+            extraImageCells: [],
             fallbackParentKey: rawParent || undefined,
           };
           orphanLookup.set(orphanKey, orphanGroup);
@@ -1055,9 +1105,10 @@ export function convertToShopifyProducts(
             !hasAnyOption;
 
           if (isImageOnlyContinuation) {
-            for (const url of extractImageUrls(imgVal)) {
-              existing.extraImages.push(url);
-            }
+            existing.extraImageCells.push({
+              raw: imgVal,
+              rowIndex: item.rowIndex,
+            });
           } else {
             existing.variants.push(item);
           }
@@ -1065,7 +1116,7 @@ export function convertToShopifyProducts(
       } else {
         const group: ProductGroup = {
           variants: [item],
-          extraImages: [],
+          extraImageCells: [],
         };
         groups.push(group);
         if (groupKey) {
@@ -1181,9 +1232,28 @@ export function convertToShopifyProducts(
       findFirstGroupCell(parentRow, group.variants, mapping.categories)
     );
 
-    const tags = normalizeTags(
+    const normalizedTags = normalizeTags(
       findFirstGroupCell(parentRow, group.variants, mapping.tags)
     );
+    const tags = normalizedTags.tags;
+    if (normalizedTags.truncatedTagCount > 0) {
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `Truncated ${normalizedTags.truncatedTagCount} tag(s) on "${title}" to Shopify's ${SHOPIFY_MAX_TAG_LENGTH}-character tag limit.`,
+      });
+    }
+    if (normalizedTags.droppedOverflowCount > 0) {
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `Dropped ${normalizedTags.droppedOverflowCount} overflow tag(s) on "${title}" to stay within Shopify's ${SHOPIFY_MAX_TAGS_PER_PRODUCT}-tag product limit.`,
+      });
+    }
 
     const publishedRaw =
       getCell(parentRow, mapping.published) ||
@@ -1288,20 +1358,83 @@ export function convertToShopifyProducts(
       }
     };
 
-    for (const url of extractImageUrls(getCell(parentRow, mapping.images))) {
-      addProductImage(url);
+    const collectImageCell = (
+      raw: string,
+      rowIndex: number,
+      rowSku?: string
+    ): string[] => {
+      const extracted = extractImageUrls(raw);
+      for (const url of extracted.urls) {
+        addProductImage(url);
+      }
+      if (!options.stripImageColumns) {
+        if (extracted.upgradedProtocolRelativeCount > 0) {
+          pushWarning({
+            rowIndex,
+            ...(rowSku ? { sku: rowSku } : {}),
+            handle: uniqueHandle,
+            code: "INVALID_IMAGE_URL",
+            message: `Upgraded ${extracted.upgradedProtocolRelativeCount} protocol-relative image URL(s) (//...) to https:// on row ${rowIndex} for Shopify compatibility.`,
+          });
+        }
+        if (extracted.skippedInvalidUrls.length > 0) {
+          const sample = extracted.skippedInvalidUrls[0];
+          const extra =
+            extracted.skippedInvalidUrls.length > 1
+              ? ` (+${extracted.skippedInvalidUrls.length - 1} more)`
+              : "";
+          pushWarning({
+            rowIndex,
+            ...(rowSku ? { sku: rowSku } : {}),
+            handle: uniqueHandle,
+            code: "INVALID_IMAGE_URL",
+            message: `Skipped non-HTTP image URL "${sample}"${extra} on row ${rowIndex}—Shopify CSV imports require full http:// or https:// URLs.`,
+          });
+        }
+      }
+      return extracted.urls;
+    };
+
+    if (group.parentRow) {
+      collectImageCell(
+        getCell(parentRow, mapping.images),
+        group.parentRow.rowIndex,
+        parentSku || undefined
+      );
     }
 
     const variantSpecificImages: string[] = group.variants.map((variant) => {
-      const urls = extractImageUrls(getCell(variant.row, mapping.images));
-      for (const url of urls) {
-        addProductImage(url);
-      }
+      const variantSku = getCell(variant.row, mapping.sku) || primarySku;
+      const urls = collectImageCell(
+        getCell(variant.row, mapping.images),
+        variant.rowIndex,
+        variantSku || undefined
+      );
       return urls[0] ?? "";
     });
 
-    for (const url of group.extraImages) {
-      addProductImage(url);
+    for (const extraCell of group.extraImageCells) {
+      collectImageCell(
+        extraCell.raw,
+        extraCell.rowIndex,
+        primarySku || undefined
+      );
+    }
+
+    let imageAltText = title;
+    if (
+      !options.stripImageColumns &&
+      productImages.length > 0 &&
+      title.length > SHOPIFY_MAX_IMAGE_ALT_LENGTH
+    ) {
+      imageAltText = title.slice(0, SHOPIFY_MAX_IMAGE_ALT_LENGTH).trim();
+      pushWarning({
+        rowIndex: primaryRowIndex,
+        ...(primarySku ? { sku: primarySku } : {}),
+        handle: uniqueHandle,
+        code: "GENERAL",
+        message: `Truncated Image Alt Text on "${title.slice(0, 60)}..." to Shopify's ${SHOPIFY_MAX_IMAGE_ALT_LENGTH}-character limit.`,
+      });
     }
 
     if (!options.stripImageColumns && productImages.length > SHOPIFY_MAX_MEDIA_PER_PRODUCT) {
@@ -1591,7 +1724,7 @@ export function convertToShopifyProducts(
         if (vIdx < productImages.length) {
           outRow["Image Src"] = productImages[vIdx];
           outRow["Image Position"] = String(vIdx + 1);
-          outRow["Image Alt Text"] = isFirstVariant ? title : "";
+          outRow["Image Alt Text"] = isFirstVariant ? imageAltText : "";
         }
         if (isMultiVariant && variantSpecificImages[vIdx]) {
           outRow["Variant Image"] = variantSpecificImages[vIdx];

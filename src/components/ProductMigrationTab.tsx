@@ -90,6 +90,10 @@ const WARNING_CODE_META: Record<
     label: "Invalid Price",
     badgeClass: "border-rose-200 bg-rose-50 text-rose-800",
   },
+  INVALID_IMAGE_URL: {
+    label: "Image URL",
+    badgeClass: "border-rose-200 bg-rose-50 text-rose-800",
+  },
   STRIPPED_SHORTCODE: {
     label: "Stripped Shortcode",
     badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-800",
