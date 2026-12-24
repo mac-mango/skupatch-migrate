@@ -94,7 +94,7 @@ const CLEANUP_RULES = [
   {
     id: "self-redirect",
     label: "Drop loops & flatten chains",
-    example: "Self/multi-hop loops dropped, A→B→C flattened",
+    example: "Loops dropped, A→B→C flattened",
   },
   {
     id: "reserved",
@@ -120,40 +120,43 @@ function getWarningBadgeMeta(code: RedirectWarning["code"]): {
       return {
         label: "Reserved Path",
         badgeClass:
-          "bg-amber-50 text-amber-800 border border-amber-200/90",
-        rowTintClass: "bg-amber-50/40",
+          "bg-[var(--amber-soft)] text-[var(--amber-ink)] border border-[var(--amber-border)]",
+        rowTintClass: "bg-[var(--amber-soft)]/45",
       };
     case "SELF_REDIRECT_DROPPED":
       return {
         label: "Self-Redirect Dropped",
-        badgeClass: "bg-rose-50 text-rose-700 border border-rose-200/90",
-        rowTintClass: "bg-rose-50/30",
+        badgeClass:
+          "bg-[var(--rose-soft)] text-[var(--rose-ink)] border border-[var(--rose-border)]",
+        rowTintClass: "bg-[var(--rose-soft)]/40",
       };
     case "REDIRECT_LOOP":
       return {
         label: "Redirect Loop Dropped",
-        badgeClass: "bg-rose-50 text-rose-700 border border-rose-200/90",
-        rowTintClass: "bg-rose-50/30",
+        badgeClass:
+          "bg-[var(--rose-soft)] text-[var(--rose-ink)] border border-[var(--rose-border)]",
+        rowTintClass: "bg-[var(--rose-soft)]/40",
       };
     case "REDIRECT_CHAIN":
       return {
         label: "Chain Flattened",
         badgeClass:
-          "bg-indigo-50 text-indigo-700 border border-indigo-200/90",
-        rowTintClass: "bg-indigo-50/30",
+          "bg-[var(--cobalt-soft)] text-[var(--cobalt)] border border-[var(--cobalt-border)]",
+        rowTintClass: "bg-[var(--cobalt-soft)]/35",
       };
     case "INVALID_ROW":
       return {
         label: "Invalid Row",
-        badgeClass: "bg-rose-50 text-rose-700 border border-rose-200/90",
-        rowTintClass: "bg-rose-50/30",
+        badgeClass:
+          "bg-[var(--rose-soft)] text-[var(--rose-ink)] border border-[var(--rose-border)]",
+        rowTintClass: "bg-[var(--rose-soft)]/40",
       };
     case "DUPLICATE_REMOVED":
       return {
         label: "Duplicate Removed",
         badgeClass:
-          "bg-indigo-50 text-indigo-700 border border-indigo-200/90",
-        rowTintClass: "bg-indigo-50/30",
+          "bg-[var(--cobalt-soft)] text-[var(--cobalt)] border border-[var(--cobalt-border)]",
+        rowTintClass: "bg-[var(--cobalt-soft)]/35",
       };
   }
 }
@@ -207,8 +210,8 @@ export function RedirectGeneratorTab({
     manualSelection && manualSelection.revision === importRevision
       ? manualSelection.mode
       : importedSeeds.length > 0
-        ? "products"
-        : manualSelection?.mode ?? "products";
+      ? "products"
+      : manualSelection?.mode ?? "products";
 
   const activePrefix =
     prefixSelection === CUSTOM_PREFIX_VALUE ? customPrefix : prefixSelection;
@@ -350,7 +353,9 @@ export function RedirectGeneratorTab({
     downloadCsvFile("skupatch-redirects.csv", csv);
 
     setDownloadNotice(
-      `Downloaded skupatch-redirects.csv (${rowsToExport.length.toLocaleString()} ${rowsToExport.length === 1 ? "redirect" : "redirects"})`
+      `Downloaded skupatch-redirects.csv (${rowsToExport.length.toLocaleString()} ${
+        rowsToExport.length === 1 ? "redirect" : "redirects"
+      })`
     );
     if (downloadTimerRef.current !== null) {
       window.clearTimeout(downloadTimerRef.current);
@@ -371,28 +376,16 @@ export function RedirectGeneratorTab({
 
   return (
     <div className="w-full min-w-0 space-y-5">
-      {/* 1. Header & Segmented Input Source Selector */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                <Link2 className="h-3.5 w-3.5" />
-                SEO Protection
-              </span>
-              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-                301 Redirect CSV Generator
-              </h2>
-              <span className="rounded-md bg-slate-100 border border-slate-200/80 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600">
-                Redirect from,Redirect to
-              </span>
-            </div>
-            <p className="text-sm text-slate-600 leading-relaxed max-w-3xl">
-              Preserve organic rankings when moving from WooCommerce or legacy
-              storefronts to Shopify. Auto-generates clean relative paths,
-              deduplicates sources, drops self-redirects, and flags reserved
-              Shopify routes.
-            </p>
+      {/* 1. Source Selector & Input Workbench */}
+      <section className="studio-card rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+            <span className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              Redirect Source
+            </span>
+            <span className="rounded-md bg-[var(--surface-tint)] border border-[var(--border)] px-2 py-0.5 font-data text-[11px] font-medium text-[var(--ink-secondary)]">
+              Redirect from,Redirect to
+            </span>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -400,9 +393,9 @@ export function RedirectGeneratorTab({
               id="redirects-load-sample-btn"
               type="button"
               onClick={handleLoadSamplePaste}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-800 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--obsidian)] hover:bg-[var(--obsidian)] hover:text-white transition-all cursor-pointer"
             >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+              <Sparkles className="h-3.5 w-3.5 text-[var(--forest)]" />
               Load Sample Redirects
             </button>
 
@@ -411,7 +404,7 @@ export function RedirectGeneratorTab({
               type="button"
               onClick={handleDownloadCsv}
               disabled={rowsToExport.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="btn-forest inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
             >
               <Download className="h-4 w-4 shrink-0" />
               <span>Download Shopify Redirects CSV</span>
@@ -423,9 +416,9 @@ export function RedirectGeneratorTab({
         {downloadNotice ? (
           <div
             role="status"
-            className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2 text-xs font-medium text-emerald-900"
+            className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--forest-border)] bg-[var(--forest-soft)] px-3.5 py-2 text-xs font-medium text-[var(--forest)] animate-panel-reveal"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{downloadNotice}</span>
           </div>
         ) : null}
@@ -434,7 +427,7 @@ export function RedirectGeneratorTab({
         <div
           role="tablist"
           aria-label="Redirect input source"
-          className="mt-5 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/90 p-1.5 sm:grid-cols-3"
+          className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-[var(--border)] bg-[var(--canvas-subtle)]/75 p-1.5 sm:grid-cols-3"
         >
           <button
             id="redirect-mode-products"
@@ -444,34 +437,34 @@ export function RedirectGeneratorTab({
             onClick={() => handleSelectMode("products")}
             className={`flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left transition-all cursor-pointer ${
               activeMode === "products"
-                ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(17,25,22,0.08)] ring-1 ring-[var(--border)]"
+                : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-white/60"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
                   activeMode === "products"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-200/80 text-slate-600"
+                    ? "bg-[var(--obsidian)] text-white"
+                    : "bg-[#e3e0d6] text-[var(--ink-secondary)]"
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">
+                <div className="text-xs font-bold truncate">
                   From Tab 1 Products
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-[11px] text-[var(--ink-muted)] truncate">
                   Auto-mapped from catalog
                 </div>
               </div>
             </div>
             <span
-              className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+              className={`shrink-0 rounded-md px-2 py-0.5 font-data text-[11px] font-semibold border ${
                 importedSeeds.length > 0
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-slate-100 text-slate-500 border border-slate-200"
+                  ? "bg-[var(--forest-soft)] text-[var(--forest)] border-[var(--forest-border)]"
+                  : "bg-[var(--surface-tint)] text-[var(--ink-muted)] border-[var(--border)]"
               }`}
             >
               {importedSeeds.length}
@@ -486,34 +479,34 @@ export function RedirectGeneratorTab({
             onClick={() => handleSelectMode("upload")}
             className={`flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left transition-all cursor-pointer ${
               activeMode === "upload"
-                ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(17,25,22,0.08)] ring-1 ring-[var(--border)]"
+                : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-white/60"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
                   activeMode === "upload"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-200/80 text-slate-600"
+                    ? "bg-[var(--obsidian)] text-white"
+                    : "bg-[#e3e0d6] text-[var(--ink-secondary)]"
                 }`}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">
+                <div className="text-xs font-bold truncate">
                   Upload .csv / .xlsx
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-[11px] text-[var(--ink-muted)] truncate">
                   2-column URL sheet
                 </div>
               </div>
             </div>
             <span
-              className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+              className={`shrink-0 rounded-md px-2 py-0.5 font-data text-[11px] font-semibold border ${
                 uploadedRows.length > 0
-                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                  : "bg-slate-100 text-slate-500 border border-slate-200"
+                  ? "bg-[var(--cobalt-soft)] text-[var(--cobalt)] border-[var(--cobalt-border)]"
+                  : "bg-[var(--surface-tint)] text-[var(--ink-muted)] border-[var(--border)]"
               }`}
             >
               {uploadedRows.length}
@@ -528,34 +521,32 @@ export function RedirectGeneratorTab({
             onClick={() => handleSelectMode("paste")}
             className={`flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left transition-all cursor-pointer ${
               activeMode === "paste"
-                ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(17,25,22,0.08)] ring-1 ring-[var(--border)]"
+                : "text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-white/60"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
                   activeMode === "paste"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-200/80 text-slate-600"
+                    ? "bg-[var(--obsidian)] text-white"
+                    : "bg-[#e3e0d6] text-[var(--ink-secondary)]"
                 }`}
               >
                 <ClipboardPaste className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">
-                  Bulk Paste Box
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-xs font-bold truncate">Bulk Paste Box</div>
+                <div className="text-[11px] text-[var(--ink-muted)] truncate">
                   old_url, new_url per line
                 </div>
               </div>
             </div>
             <span
-              className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+              className={`shrink-0 rounded-md px-2 py-0.5 font-data text-[11px] font-semibold border ${
                 pasteInputs.length > 0
-                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                  : "bg-slate-100 text-slate-500 border border-slate-200"
+                  ? "bg-[var(--cobalt-soft)] text-[var(--cobalt)] border-[var(--cobalt-border)]"
+                  : "bg-[var(--surface-tint)] text-[var(--ink-muted)] border-[var(--border)]"
               }`}
             >
               {pasteInputs.length}
@@ -568,75 +559,75 @@ export function RedirectGeneratorTab({
           {/* PATH A: FROM TAB 1 PRODUCTS */}
           {activeMode === "products" ? (
             importedSeeds.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 shadow-xs">
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-tint)] p-6 sm:p-7 text-center">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-[var(--border)] text-[var(--ink)] shadow-xs">
                   <GitFork className="h-5 w-5" />
                 </div>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900">
+                <h3 className="mt-3 font-display text-base font-bold tracking-[-0.015em] text-[var(--ink)]">
                   No products synced from Tab 1 yet
                 </h3>
-                <p className="mt-1 mx-auto max-w-lg text-xs text-slate-600 leading-relaxed">
-                  Upload a WooCommerce or supplier sheet (or click{" "}
-                  <span className="font-semibold text-slate-800">
-                    Load Sample WooCommerce Export
-                  </span>
-                  ) in{" "}
-                  <span className="font-semibold text-slate-800">
+                <p className="mt-1.5 mx-auto max-w-lg text-xs sm:text-[13px] text-[var(--ink-secondary)] leading-relaxed">
+                  Convert a WooCommerce or supplier sheet in{" "}
+                  <strong className="font-semibold text-[var(--ink)]">
                     Tab 1: Product Migration Converter
-                  </span>{" "}
-                  and send products here to auto-generate{" "}
-                  <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px] text-slate-800">
+                  </strong>{" "}
+                  and click{" "}
+                  <strong className="font-semibold text-[var(--ink)]">
+                    Send Products to 301 Redirect Tab
+                  </strong>{" "}
+                  to auto-build{" "}
+                  <code className="rounded bg-white border border-[var(--border)] px-1.5 py-0.5 font-data text-[11px] text-[var(--forest)]">
                     /product/&lt;old-slug&gt; → /products/&lt;handle&gt;
                   </code>{" "}
-                  redirects.
+                  mappings.
                 </p>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => handleSelectMode("upload")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--obsidian)] transition-colors cursor-pointer"
                   >
-                    <Upload className="h-3.5 w-3.5 text-slate-500" />
+                    <Upload className="h-3.5 w-3.5 text-[var(--ink-secondary)]" />
                     Upload 2-Column CSV / XLSX
                   </button>
                   <button
                     type="button"
                     onClick={handleLoadSamplePaste}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--obsidian)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1e2c26] transition-colors cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#7ee0a8]" />
                     Try Sample Redirects in Bulk Paste
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-tint)] p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--forest)] text-white">
                       <Check className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-900">
+                        <span className="text-xs font-bold text-[var(--ink)]">
                           Synced from Tab 1 Catalog
                         </span>
                         {importedSourceName ? (
-                          <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700 truncate max-w-[260px]">
+                          <span className="rounded bg-white border border-[var(--border)] px-2 py-0.5 font-data text-[11px] text-[var(--ink-secondary)] truncate max-w-[260px]">
                             {importedSourceName}
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-600">
+                      <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                         Auto-populated{" "}
-                        <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                        <span className="font-data font-semibold text-[var(--ink)]">
                           {importedSeeds.length.toLocaleString()}
                         </span>{" "}
                         {importedSeeds.length === 1
                           ? "product redirect"
                           : "product redirects"}{" "}
                         using Shopify&apos;s{" "}
-                        <code className="rounded bg-white border border-slate-200 px-1 py-0.5 font-mono text-[11px] text-emerald-700">
+                        <code className="rounded bg-white border border-[var(--border)] px-1 py-0.5 font-data text-[11px] text-[var(--forest)]">
                           /products/&lt;handle&gt;
                         </code>{" "}
                         structure.
@@ -646,11 +637,11 @@ export function RedirectGeneratorTab({
                 </div>
 
                 {/* Editable Old URL Prefix Selector */}
-                <div className="grid grid-cols-1 gap-3 border-t border-slate-200/80 pt-3.5 md:grid-cols-12 md:items-end">
+                <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-3.5 md:grid-cols-12 md:items-end">
                   <div className="md:col-span-4">
                     <label
                       htmlFor="redirect-old-prefix-select"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-[var(--ink)] mb-1.5"
                     >
                       Old URL Prefix
                     </label>
@@ -658,7 +649,7 @@ export function RedirectGeneratorTab({
                       id="redirect-old-prefix-select"
                       value={prefixSelection}
                       onChange={(e) => setPrefixSelection(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 font-data text-xs text-[var(--ink)] focus:border-[var(--forest)] focus:outline-none focus:ring-2 focus:ring-[var(--forest)]/15 cursor-pointer"
                     >
                       {OLD_URL_PREFIX_PRESETS.map((preset) => (
                         <option key={preset} value={preset}>
@@ -673,7 +664,7 @@ export function RedirectGeneratorTab({
                     <div className="md:col-span-4">
                       <label
                         htmlFor="redirect-custom-prefix-input"
-                        className="block text-xs font-semibold text-slate-700 mb-1.5"
+                        className="block text-xs font-semibold text-[var(--ink)] mb-1.5"
                       >
                         Custom Old Prefix
                       </label>
@@ -683,7 +674,7 @@ export function RedirectGeneratorTab({
                         value={customPrefix}
                         onChange={(e) => setCustomPrefix(e.target.value)}
                         placeholder="/catalog/item/"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 font-data text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--forest)] focus:outline-none focus:ring-2 focus:ring-[var(--forest)]/15"
                       />
                     </div>
                   ) : null}
@@ -695,16 +686,18 @@ export function RedirectGeneratorTab({
                         : "md:col-span-8"
                     }
                   >
-                    <div className="text-[11px] font-medium text-slate-500 mb-1.5">
+                    <div className="text-[11px] font-medium text-[var(--ink-muted)] mb-1.5">
                       Generated Mapping Pattern
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs">
-                      <span className="text-slate-700">
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 font-data text-xs">
+                      <span className="text-[var(--ink-secondary)]">
                         {normalizedPrefixPreview}
-                        <span className="text-indigo-600">&lt;old-slug&gt;</span>
+                        <span className="text-[var(--cobalt)] font-semibold">
+                          &lt;old-slug&gt;
+                        </span>
                       </span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      <span className="text-emerald-700">
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" />
+                      <span className="text-[var(--forest)]">
                         /products/
                         <span className="font-semibold">
                           &lt;shopify-handle&gt;
@@ -735,20 +728,20 @@ export function RedirectGeneratorTab({
                 compact
               />
               {uploadedMeta && uploadedMeta.headers.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-700">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-tint)] px-3.5 py-2 text-xs text-[var(--ink-secondary)]">
+                  <span className="font-semibold text-[var(--ink)]">
                     Detected columns:
                   </span>
                   {uploadedMeta.headers.slice(0, 6).map((header) => (
                     <span
                       key={header}
-                      className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700"
+                      className="rounded border border-[var(--border)] bg-white px-2 py-0.5 font-data text-[11px] text-[var(--ink-secondary)]"
                     >
                       {header}
                     </span>
                   ))}
                   {uploadedMeta.headers.length > 6 ? (
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-[var(--ink-muted)]">
                       +{uploadedMeta.headers.length - 6} more
                     </span>
                   ) : null}
@@ -763,20 +756,19 @@ export function RedirectGeneratorTab({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="redirect-bulk-paste-textarea"
-                  className="text-xs font-semibold text-slate-700"
+                  className="text-xs font-semibold text-[var(--ink)]"
                 >
-                  Paste <span className="font-mono">old_url, new_url</span>{" "}
+                  Paste <span className="font-data">old_url, new_url</span>{" "}
                   pairs (one per line, comma or tab separated)
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                    {pasteLineCount}{" "}
-                    {pasteLineCount === 1 ? "line" : "lines"}
+                  <span className="font-data text-[11px] text-[var(--ink-muted)]">
+                    {pasteLineCount} {pasteLineCount === 1 ? "line" : "lines"}
                   </span>
                   <button
                     type="button"
                     onClick={handleLoadSamplePaste}
-                    className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--cobalt)] hover:bg-[#dceaf4] transition-colors cursor-pointer"
                   >
                     <Sparkles className="h-3 w-3" />
                     Load Sample
@@ -785,7 +777,7 @@ export function RedirectGeneratorTab({
                     <button
                       type="button"
                       onClick={handleClearPaste}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-rose-300 hover:text-rose-700 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] hover:border-[var(--rose-border)] hover:text-[var(--rose-ink)] transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                       Clear
@@ -803,28 +795,28 @@ export function RedirectGeneratorTab({
                 }}
                 spellCheck={false}
                 placeholder={`https://oldstore.com/product/blue-mug/, /products/blue-mug\noldstore.com/shop/leather-wallet, /products/leather-wallet\n/product/ceramic-vase, /products/ceramic-vase`}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50/40 p-3.5 font-mono text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface-tint)] p-3.5 font-data text-xs leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--forest)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--forest)]/15"
               />
             </div>
           ) : null}
         </div>
 
         {/* Active Cleanup & Validation Guarantees Strip */}
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+        <div className="mt-5 border-t border-[var(--border)] pt-4">
+          <div className="flex items-center gap-1.5 font-data text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-2.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--forest)]" />
             Live Shopify Normalization &amp; Safety Rules
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {CLEANUP_RULES.map((rule) => (
               <div
                 key={rule.id}
-                className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface-tint)] px-3 py-2"
               >
-                <div className="text-[11px] font-semibold text-slate-800">
+                <div className="text-[11px] font-semibold text-[var(--ink)]">
                   {rule.label}
                 </div>
-                <div className="mt-0.5 font-mono text-[10px] text-slate-500 leading-snug break-words">
+                <div className="mt-0.5 font-data text-[10px] text-[var(--ink-muted)] leading-snug break-words">
                   {rule.example}
                 </div>
               </div>
@@ -836,19 +828,19 @@ export function RedirectGeneratorTab({
       {/* 2. Summary Stats Bar */}
       <section
         aria-label="Redirect processing summary"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        className="grid grid-cols-1 gap-3.5 sm:grid-cols-3"
       >
         {/* Valid Redirects */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="studio-card-interactive rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Valid Redirects
             </span>
             <span
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
                 result.stats.validRedirects > 0
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-                  : "bg-slate-100 text-slate-500 border border-slate-200"
+                  ? "bg-[var(--forest-soft)] text-[var(--forest)] border-[var(--forest-border)]"
+                  : "bg-[var(--surface-tint)] text-[var(--ink-muted)] border-[var(--border)]"
               }`}
             >
               {excludeReservedOnExport && reservedRowCount > 0
@@ -856,81 +848,83 @@ export function RedirectGeneratorTab({
                 : "Shopify Ready"}
             </span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 font-display text-[28px] leading-none font-bold tracking-[-0.03em] text-[var(--ink)] tabular-nums">
             {result.stats.validRedirects.toLocaleString()}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
             Normalized relative paths with exact Shopify headers
           </p>
         </div>
 
         {/* Duplicates Removed */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="studio-card-interactive rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Duplicates Removed
             </span>
             <span
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
                 result.stats.duplicatesRemoved > 0
-                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200/80"
-                  : "bg-slate-100 text-slate-500 border border-slate-200"
+                  ? "bg-[var(--cobalt-soft)] text-[var(--cobalt)] border-[var(--cobalt-border)]"
+                  : "bg-[var(--surface-tint)] text-[var(--ink-muted)] border-[var(--border)]"
               }`}
             >
               Deduplicated
             </span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 font-display text-[28px] leading-none font-bold tracking-[-0.03em] text-[var(--ink)] tabular-nums">
             {result.stats.duplicatesRemoved.toLocaleString()}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Identical <code className="font-mono">Redirect from</code> rows
+          <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
+            Identical <code className="font-data">Redirect from</code> rows
             collapsed
           </p>
         </div>
 
         {/* Warnings */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="studio-card-interactive rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Warnings
             </span>
             <span
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
                 result.stats.warnings > 0
-                  ? "bg-amber-50 text-amber-800 border border-amber-200/80"
-                  : "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                  ? "bg-[var(--amber-soft)] text-[var(--amber-ink)] border-[var(--amber-border)]"
+                  : "bg-[var(--forest-soft)] text-[var(--forest)] border-[var(--forest-border)]"
               }`}
             >
               {result.stats.warnings > 0 ? "Review Needed" : "All Clear"}
             </span>
           </div>
           <div className="mt-2 flex flex-wrap items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+            <span className="font-display text-[28px] leading-none font-bold tracking-[-0.03em] text-[var(--ink)] tabular-nums">
               {result.stats.warnings.toLocaleString()}
             </span>
             {result.stats.selfRedirectsDropped > 0 ? (
-              <span className="rounded-md bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-700 tabular-nums">
+              <span className="rounded bg-[var(--rose-soft)] border border-[var(--rose-border)] px-1.5 py-0.5 font-data text-[11px] font-medium text-[var(--rose-ink)]">
                 {result.stats.selfRedirectsDropped} self-redirect
                 {result.stats.selfRedirectsDropped === 1 ? "" : "s"} dropped
               </span>
             ) : null}
             {result.stats.loopsDropped > 0 ? (
-              <span className="rounded-md bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-700 tabular-nums">
+              <span className="rounded bg-[var(--rose-soft)] border border-[var(--rose-border)] px-1.5 py-0.5 font-data text-[11px] font-medium text-[var(--rose-ink)]">
                 {result.stats.loopsDropped} loop
                 {result.stats.loopsDropped === 1 ? "" : "s"} dropped
               </span>
             ) : null}
             {result.stats.chainsFlattened > 0 ? (
-              <span className="rounded-md bg-indigo-50 border border-indigo-200/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-700 tabular-nums">
+              <span className="rounded bg-[var(--cobalt-soft)] border border-[var(--cobalt-border)] px-1.5 py-0.5 font-data text-[11px] font-medium text-[var(--cobalt)]">
                 {result.stats.chainsFlattened} chain
                 {result.stats.chainsFlattened === 1 ? "" : "s"} flattened
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
             {reservedRowCount > 0
-              ? `${reservedRowCount} reserved Shopify path${reservedRowCount === 1 ? "" : "s"} flagged`
+              ? `${reservedRowCount} reserved Shopify path${
+                  reservedRowCount === 1 ? "" : "s"
+                } flagged`
               : "Reserved paths, loops, chains, duplicates & invalid rows"}
           </p>
         </div>
@@ -938,38 +932,38 @@ export function RedirectGeneratorTab({
 
       {/* 3. Expandable Warnings Panel */}
       {result.warnings.length > 0 ? (
-        <section className="rounded-2xl border border-amber-200/90 bg-white shadow-xs overflow-hidden">
+        <section className="rounded-2xl border border-[var(--amber-border)] bg-white shadow-[0_8px_24px_-16px_rgba(138,67,5,0.2)] overflow-hidden">
           <button
             type="button"
             onClick={() => setWarningsExpanded((prev) => !prev)}
             aria-expanded={warningsExpanded}
-            className="flex w-full items-center justify-between gap-3 bg-amber-50/70 px-5 py-3.5 text-left hover:bg-amber-50 transition-colors cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 bg-[var(--amber-soft)] px-5 py-3.5 text-left hover:bg-[#fdf0d5] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#c26d08] text-white">
                 <AlertTriangle className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-semibold text-amber-950">
+                  <h3 className="font-display text-xs sm:text-sm font-bold text-[#5c2c02]">
                     Validation Warnings &amp; Dropped Rows
                   </h3>
-                  <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 tabular-nums">
+                  <span className="rounded-md bg-white/80 border border-[var(--amber-border)] px-2 py-0.5 font-data text-[11px] font-semibold text-[var(--amber-ink)]">
                     {result.warnings.length}
                   </span>
                 </div>
-                <p className="text-[11px] text-amber-900/80 mt-0.5">
+                <p className="text-[11px] text-[var(--amber-ink)]/90 mt-0.5">
                   Shopify ignores redirects on reserved routes (
-                  <code className="font-mono">/admin</code>,{" "}
-                  <code className="font-mono">/cart</code>,{" "}
-                  <code className="font-mono">/checkout</code>,{" "}
-                  <code className="font-mono">/orders</code>,{" "}
-                  <code className="font-mono">/products</code>), drops
+                  <code className="font-data">/admin</code>,{" "}
+                  <code className="font-data">/cart</code>,{" "}
+                  <code className="font-data">/checkout</code>,{" "}
+                  <code className="font-data">/orders</code>,{" "}
+                  <code className="font-data">/products</code>), drops
                   self/multi-hop loops, and flattens redirect chains.
                 </p>
               </div>
             </div>
-            <span className="shrink-0 text-amber-800">
+            <span className="shrink-0 text-[var(--amber-ink)]">
               {warningsExpanded ? (
                 <ChevronUp className="h-4 w-4" />
               ) : (
@@ -979,7 +973,7 @@ export function RedirectGeneratorTab({
           </button>
 
           {warningsExpanded ? (
-            <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            <div className="divide-y divide-[var(--border)] max-h-64 overflow-y-auto">
               {result.warnings.map((warning) => {
                 const meta = getWarningBadgeMeta(warning.code);
                 return (
@@ -998,19 +992,19 @@ export function RedirectGeneratorTab({
                         )}
                         {meta.label}
                       </span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 tabular-nums">
+                      <span className="rounded bg-white/90 border border-[var(--border)] px-1.5 py-0.5 font-data text-[11px] text-[var(--ink-secondary)]">
                         Row {warning.rowIndex}
                       </span>
-                      <span className="text-xs text-slate-700">
+                      <span className="text-xs text-[var(--ink-secondary)]">
                         {warning.message}
                       </span>
                     </div>
                     {warning.from || warning.to ? (
-                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 shrink-0 max-w-full overflow-hidden">
-                        <span className="truncate max-w-[180px] text-slate-800">
+                      <div className="flex items-center gap-1.5 font-data text-[11px] text-[var(--ink-secondary)] shrink-0 max-w-full overflow-hidden">
+                        <span className="truncate max-w-[180px] text-[var(--ink)]">
                           {warning.from || "(blank)"}
                         </span>
-                        <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
+                        <ArrowRight className="h-3 w-3 shrink-0 text-[var(--ink-muted)]" />
                         <span className="truncate max-w-[180px]">
                           {warning.to || "(blank)"}
                         </span>
@@ -1025,14 +1019,14 @@ export function RedirectGeneratorTab({
       ) : null}
 
       {/* 4. Scrollable Preview Table & Export Bar */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      <section className="studio-card rounded-2xl overflow-hidden">
         {/* Table Toolbar */}
-        <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/60 px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[var(--border)] bg-[var(--surface-tint)] px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="font-display text-base font-bold tracking-[-0.015em] text-[var(--ink)]">
               Shopify Redirect Preview
             </h3>
-            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+            <span className="rounded-md border border-[var(--border)] bg-white px-2 py-0.5 font-data text-[11px] font-semibold text-[var(--ink-secondary)]">
               {filteredPreviewRows.length.toLocaleString()}
               {filteredPreviewRows.length !== result.rows.length
                 ? ` / ${result.rows.length.toLocaleString()}`
@@ -1045,14 +1039,14 @@ export function RedirectGeneratorTab({
             {/* Quick Search */}
             {result.rows.length > 0 ? (
               <div className="relative flex-1 min-w-[180px] sm:flex-initial">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter paths..."
                   aria-label="Filter redirect paths"
-                  className="w-full sm:w-48 rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full sm:w-48 rounded-lg border border-[var(--border-strong)] bg-white py-1.5 pl-8 pr-2.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--forest)] focus:outline-none focus:ring-2 focus:ring-[var(--forest)]/15"
                 />
               </div>
             ) : null}
@@ -1064,8 +1058,8 @@ export function RedirectGeneratorTab({
                 onClick={() => setOnlyWarningsFilter((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   onlyWarningsFilter
-                    ? "border-amber-300 bg-amber-50 text-amber-900"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber-ink)]"
+                    : "border-[var(--border-strong)] bg-white text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                 }`}
               >
                 <Filter className="h-3.5 w-3.5" />
@@ -1077,14 +1071,14 @@ export function RedirectGeneratorTab({
             {reservedRowCount > 0 ? (
               <label
                 htmlFor="exclude-reserved-toggle"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none hover:border-slate-300"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] cursor-pointer select-none hover:border-[var(--border-strong)]"
               >
                 <input
                   id="exclude-reserved-toggle"
                   type="checkbox"
                   checked={excludeReservedOnExport}
                   onChange={(e) => setExcludeReservedOnExport(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 cursor-pointer"
+                  className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--forest)] cursor-pointer"
                 />
                 <span>Exclude reserved paths on export</span>
               </label>
@@ -1095,15 +1089,15 @@ export function RedirectGeneratorTab({
         {/* Table Body or Empty State */}
         {result.rows.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--canvas-subtle)] text-[var(--ink-muted)]">
               <Link2 className="h-5 w-5" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-slate-800">
+            <p className="mt-3 font-display text-sm font-bold text-[var(--ink)]">
               {hasAnyInput
                 ? "No valid redirects remain after cleanup"
                 : "No redirects loaded yet"}
             </p>
-            <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
+            <p className="mt-1 text-xs text-[var(--ink-muted)] max-w-md mx-auto">
               {hasAnyInput
                 ? "All input rows were dropped as self-redirects, redirect loops, or invalid rows. Check the warnings panel above for details."
                 : "Sync products from Tab 1, upload a 2-column .csv/.xlsx file, or paste old_url, new_url pairs to preview your Shopify 301 Redirects CSV."}
@@ -1111,7 +1105,7 @@ export function RedirectGeneratorTab({
           </div>
         ) : filteredPreviewRows.length === 0 ? (
           <div className="px-6 py-10 text-center">
-            <p className="text-sm font-semibold text-slate-800">
+            <p className="text-sm font-semibold text-[var(--ink)]">
               No redirect rows match your current filter
             </p>
             <button
@@ -1120,7 +1114,7 @@ export function RedirectGeneratorTab({
                 setSearchQuery("");
                 setOnlyWarningsFilter(false);
               }}
-              className="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+              className="mt-2 text-xs font-semibold text-[var(--forest)] hover:text-[var(--forest-hover)] cursor-pointer"
             >
               Clear filters
             </button>
@@ -1128,16 +1122,18 @@ export function RedirectGeneratorTab({
         ) : (
           <div className="data-scroll max-h-[460px] overflow-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
-              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+              <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[#f2f1eb] font-data text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
                 <tr>
-                  <th className="w-12 px-4 py-2.5 font-mono">#</th>
+                  <th className="w-12 px-4 py-2.5">#</th>
                   <th className="min-w-[200px] px-4 py-2.5">Redirect from</th>
                   <th className="w-8 px-1 py-2.5 text-center" aria-hidden="true" />
                   <th className="min-w-[200px] px-4 py-2.5">Redirect to</th>
-                  <th className="w-36 px-4 py-2.5 text-right whitespace-nowrap">Status</th>
+                  <th className="w-36 px-4 py-2.5 text-right whitespace-nowrap">
+                    Status
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-[#efede6] text-xs">
                 {visiblePreviewRows.map(({ row, rowNumber }) => {
                   const isExcluded =
                     excludeReservedOnExport && row.hasReservedWarning;
@@ -1146,24 +1142,24 @@ export function RedirectGeneratorTab({
                       key={`${rowNumber}-${row.from}`}
                       className={`transition-colors ${
                         isExcluded
-                          ? "bg-slate-50/90 opacity-60"
+                          ? "bg-[var(--surface-tint)] opacity-60"
                           : row.hasReservedWarning
-                            ? "bg-amber-50/40 hover:bg-amber-50/70"
-                            : "hover:bg-slate-50/80"
+                          ? "bg-[var(--amber-soft)]/50 hover:bg-[var(--amber-soft)]/80"
+                          : "hover:bg-[var(--forest-soft)]/30"
                       }`}
                     >
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-2.5 font-data text-[11px] text-[var(--ink-muted)] whitespace-nowrap">
                         {rowNumber}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-slate-900 break-words">
+                      <td className="px-4 py-2.5 font-data text-xs text-[var(--ink)] break-words">
                         <span className={isExcluded ? "line-through" : ""}>
                           {row.from}
                         </span>
                       </td>
-                      <td className="px-1 py-2.5 text-center text-slate-300">
+                      <td className="px-1 py-2.5 text-center text-[var(--border-strong)]">
                         <ArrowRight className="inline h-3.5 w-3.5" />
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-emerald-800 break-words">
+                      <td className="px-4 py-2.5 font-data text-xs text-[var(--forest)] break-words">
                         <span className={isExcluded ? "line-through" : ""}>
                           {row.to}
                         </span>
@@ -1175,17 +1171,17 @@ export function RedirectGeneratorTab({
                               row.warningMessage ??
                               "Shopify reserved path warning"
                             }
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                               isExcluded
-                                ? "bg-slate-200/80 text-slate-600"
-                                : "bg-amber-100 text-amber-900 border border-amber-300/80"
+                                ? "bg-[var(--canvas-subtle)] text-[var(--ink-muted)]"
+                                : "bg-[var(--amber-soft)] text-[var(--amber-ink)] border border-[var(--amber-border)]"
                             }`}
                           >
                             <AlertTriangle className="h-3 w-3 shrink-0" />
                             {isExcluded ? "Excluded" : "Reserved Path"}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--forest-soft)] border border-[var(--forest-border)] px-2 py-0.5 text-[11px] font-semibold text-[var(--forest)]">
                             <Check className="h-3 w-3 shrink-0" />
                             Ready
                           </span>
@@ -1199,11 +1195,11 @@ export function RedirectGeneratorTab({
 
             {!showAllRows &&
             filteredPreviewRows.length > MAX_INITIAL_PREVIEW_ROWS ? (
-              <div className="border-t border-slate-200 bg-slate-50 px-5 py-3 text-center">
+              <div className="border-t border-[var(--border)] bg-[var(--surface-tint)] px-5 py-3 text-center">
                 <button
                   type="button"
                   onClick={() => setShowAllRows(true)}
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                  className="text-xs font-semibold text-[var(--forest)] hover:text-[var(--forest-hover)] cursor-pointer"
                 >
                   Showing first {MAX_INITIAL_PREVIEW_ROWS.toLocaleString()} of{" "}
                   {filteredPreviewRows.length.toLocaleString()} rows — Show all
@@ -1215,14 +1211,14 @@ export function RedirectGeneratorTab({
         )}
 
         {/* Bottom Export Action Bar */}
-        <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-xs text-slate-600 leading-relaxed">
+        <div className="flex flex-col gap-3 border-t border-[var(--border)] bg-[var(--surface-tint)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-xs text-[var(--ink-secondary)] leading-relaxed">
             Upload in Shopify Admin under{" "}
-            <span className="font-semibold text-slate-800">
+            <span className="font-semibold text-[var(--ink)]">
               Content → Menus → URL Redirects → Import
             </span>
             . Exact CSV header:{" "}
-            <code className="rounded bg-white border border-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-800">
+            <code className="rounded bg-white border border-[var(--border)] px-1.5 py-0.5 font-data text-[11px] text-[var(--ink)]">
               Redirect from,Redirect to
             </code>
           </div>
@@ -1232,7 +1228,7 @@ export function RedirectGeneratorTab({
             type="button"
             onClick={handleDownloadCsv}
             disabled={rowsToExport.length === 0}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="btn-forest inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span>

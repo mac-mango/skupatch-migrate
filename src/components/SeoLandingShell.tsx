@@ -4,11 +4,11 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  Layers,
   Lock,
   Mail,
   ShieldCheck,
 } from "lucide-react";
+import { BrandMark } from "./BrandMark";
 
 export interface LandingFeatureItem {
   badge: string;
@@ -65,7 +65,7 @@ export function SeoLandingShell({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div className="min-h-screen flex flex-col studio-canvas text-[var(--ink)] overflow-x-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
@@ -74,17 +74,17 @@ export function SeoLandingShell({
       {/* Compact Top Service Bar — matches main workbench */}
       <div
         id="migrate-service-bar"
-        className="border-b border-slate-800 bg-slate-900 text-slate-100"
+        className="border-b border-white/10 bg-[var(--obsidian)] text-[#e8ece9]"
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <p className="text-xs sm:text-[13px] text-slate-200 leading-snug">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          <p className="text-xs sm:text-[13px] text-[#d7dfd9] leading-snug">
             Migrating a messy 500+ SKU WooCommerce/Magento store or distributor
             .xlsx? Get a free 25-SKU dev-store-tested sample overnight.
           </p>
           <a
             id="migrate-service-email-link"
             href="mailto:parshant@skupatch.com?subject=25-SKU%20Migration%20Sample"
-            className="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-[#177a4d] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1e925d] transition-colors whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
           >
             <Mail className="h-3.5 w-3.5 shrink-0" />
             <span>Email parshant@skupatch.com</span>
@@ -92,25 +92,28 @@ export function SeoLandingShell({
         </div>
       </div>
 
-      {/* Minimal Sticky Header — matches main workbench */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      {/* Minimal Translucent Studio Header */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[#f5f4ef]/88 backdrop-blur-md">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/"
-                className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
+                className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] rounded-lg"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs">
-                  <Layers className="h-5 w-5" />
+                <BrandMark className="h-9 w-9 shrink-0" />
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+                    SkuPatch
+                  </span>
+                  <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-[var(--forest)]">
+                    Migrate
+                  </span>
                 </div>
-                <span className="text-lg font-bold tracking-tight text-slate-900">
-                  SkuPatch <span className="text-indigo-600">Migrate</span>
-                </span>
               </Link>
 
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1 text-xs font-medium text-emerald-800">
-                <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--forest-border)] bg-[var(--forest-soft)]/90 px-3 py-1 text-[11px] font-semibold tracking-tight text-[var(--forest)]">
+                <Lock className="h-3 w-3 shrink-0" />
                 <span>100% Browser-Local</span>
               </div>
             </div>
@@ -118,7 +121,7 @@ export function SeoLandingShell({
             <div className="flex items-center gap-2.5">
               <Link
                 href={ctaHref}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                className="btn-forest inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold"
               >
                 <span>Open Live Tool</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -127,7 +130,7 @@ export function SeoLandingShell({
                 href="https://skupatch.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink)] hover:border-[var(--obsidian)] hover:bg-[var(--obsidian)] hover:text-white transition-all"
               >
                 <span>CSV Patcher</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -138,54 +141,54 @@ export function SeoLandingShell({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-        {/* Hero Panel */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-10">
+        {/* Editorial Hero Panel */}
+        <section className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+            <span className="inline-flex items-center rounded-md border border-[var(--forest-border)] bg-[var(--forest-soft)] px-2.5 py-0.5 font-data text-[11px] font-semibold text-[var(--forest)]">
               {eyebrow}
             </span>
             {specPills.map((pill) => (
               <span
                 key={pill}
-                className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600"
+                className="inline-flex items-center rounded-md border border-[var(--border)] bg-white px-2 py-0.5 font-data text-[11px] font-medium text-[var(--ink-secondary)]"
               >
                 {pill}
               </span>
             ))}
           </div>
 
-          <h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.035em] leading-[1.1] text-[var(--ink)] max-w-4xl">
             {h1}
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl">
+          <p className="text-sm sm:text-base text-[var(--ink-secondary)] leading-relaxed max-w-3xl">
             {lead}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="pt-1 flex flex-wrap items-center gap-3">
             <Link
               href={ctaHref}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors"
+              className="btn-forest inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
             >
               <span>{ctaLabel}</span>
               <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
             <Link
               href={crossLinkHref}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[var(--ink)] hover:border-[var(--obsidian)] hover:bg-[var(--obsidian)] hover:text-white transition-all"
             >
               <span>{crossLinkLabel}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+          <div className="pt-4 border-t border-[var(--border)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--ink-muted)]">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-[var(--forest)] shrink-0" />
               No server uploads, OAuth, or Shopify app installs
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--forest)] shrink-0" />
               RFC 4180 UTF-8 CSV output built directly in your browser
             </span>
           </div>
@@ -196,11 +199,11 @@ export function SeoLandingShell({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2
               id="spec-grid-heading"
-              className="text-base sm:text-lg font-bold tracking-tight text-slate-900"
+              className="font-display text-lg sm:text-xl font-bold tracking-[-0.02em] text-[var(--ink)]"
             >
               Exact Import Errors Prevented
             </h2>
-            <span className="font-mono text-xs text-slate-500">
+            <span className="font-data text-xs text-[var(--ink-muted)]">
               {features.length} automated rules
             </span>
           </div>
@@ -209,22 +212,26 @@ export function SeoLandingShell({
             {features.map((item) => (
               <article
                 key={item.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2.5"
+                className="studio-card-interactive rounded-2xl p-5 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                  <span className="inline-flex items-center rounded-md border border-[var(--forest-border)] bg-[var(--forest-soft)] px-2 py-0.5 font-data text-[11px] font-semibold text-[var(--forest)]">
                     {item.badge}
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="font-display text-base font-bold tracking-[-0.015em] text-[var(--ink)]">
                   {item.title}
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  <span className="font-semibold text-slate-800">Problem: </span>
+                <p className="text-xs sm:text-[13px] text-[var(--ink-secondary)] leading-relaxed">
+                  <span className="font-semibold text-[var(--ink)]">
+                    Problem:{" "}
+                  </span>
                   {item.problem}
                 </p>
-                <p className="text-xs text-slate-700 leading-relaxed border-t border-slate-100 pt-2">
-                  <span className="font-semibold text-emerald-800">Fix: </span>
+                <p className="text-xs sm:text-[13px] text-[var(--ink-secondary)] leading-relaxed border-t border-[var(--border)] pt-2.5">
+                  <span className="font-semibold text-[var(--forest)]">
+                    Fix:{" "}
+                  </span>
                   {item.solution}
                 </p>
               </article>
@@ -235,27 +242,27 @@ export function SeoLandingShell({
         {/* Technical FAQ */}
         <section
           aria-labelledby="faq-heading"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4"
+          className="studio-card rounded-2xl p-6 space-y-4"
         >
-          <div className="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
             <h2
               id="faq-heading"
-              className="text-base sm:text-lg font-bold tracking-tight text-slate-900"
+              className="font-display text-lg font-bold tracking-[-0.02em] text-[var(--ink)]"
             >
               Technical FAQ
             </h2>
-            <span className="font-mono text-[11px] text-slate-500">
+            <span className="font-data text-[11px] text-[var(--ink-muted)]">
               FAQPage Schema
             </span>
           </div>
 
-          <dl className="divide-y divide-slate-100">
+          <dl className="divide-y divide-[var(--border)]">
             {faqs.map((faq) => (
-              <div key={faq.question} className="py-3.5 first:pt-1 last:pb-0">
-                <dt className="text-sm font-semibold text-slate-900">
+              <div key={faq.question} className="py-4 first:pt-1 last:pb-0">
+                <dt className="text-sm font-bold text-[var(--ink)]">
                   {faq.question}
                 </dt>
-                <dd className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <dd className="mt-1.5 text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed">
                   {faq.answer}
                 </dd>
               </div>
@@ -264,15 +271,15 @@ export function SeoLandingShell({
         </section>
 
         {/* Bottom Overnight 25-SKU Sample + Live Tool CTA */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-100 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1 max-w-2xl">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+        <section className="studio-dark-panel rounded-2xl p-6 sm:p-7 text-[#e8ece9] flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1.5 max-w-2xl">
+            <p className="font-data text-[11px] font-semibold uppercase tracking-wider text-[#7ee0a8]">
               Overnight 25-SKU Dev-Store Sample
             </p>
-            <h2 className="text-base sm:text-lg font-bold text-white">
+            <h2 className="font-display text-lg sm:text-xl font-bold tracking-[-0.02em] text-white">
               Migrating a messy 500+ SKU store or custom distributor .xlsx?
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#c4d0c8] leading-relaxed">
               Send your raw WooCommerce, Magento, or supplier export and get a
               free 25-SKU Shopify dev-store-tested sample overnight—or run the
               browser-local converter right now.
@@ -281,14 +288,14 @@ export function SeoLandingShell({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <a
               href="mailto:parshant@skupatch.com?subject=25-SKU%20Migration%20Sample"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-500 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#18804f] hover:bg-[#1e965d] border border-[#34d399]/35 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap"
             >
               <Mail className="h-4 w-4 shrink-0" />
               <span>Email parshant@skupatch.com</span>
             </a>
             <Link
               href={ctaHref}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 hover:bg-slate-700 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-white/15 transition-colors whitespace-nowrap"
             >
               <span>Launch Workbench</span>
               <ArrowRight className="h-4 w-4 shrink-0" />
@@ -297,17 +304,17 @@ export function SeoLandingShell({
         </section>
       </main>
 
-      {/* Subtle Footer with links to both guides & skupatch.com */}
-      <footer className="mt-10 border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      {/* Subtle Architectural Footer */}
+      <footer className="mt-auto border-t border-[var(--border)] bg-[#efeee8]/75">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link
               href="/"
-              className="font-semibold text-slate-700 hover:text-slate-900"
+              className="font-display font-bold text-[var(--ink)] tracking-tight"
             >
               SkuPatch Migrate
             </Link>
-            <span className="text-slate-300">•</span>
+            <span className="text-[var(--border-strong)]">/</span>
             <span>
               100% client-side execution — your catalog spreadsheets and URLs
               never leave your browser.
@@ -316,24 +323,24 @@ export function SeoLandingShell({
 
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap items-center gap-x-4 gap-y-1"
+            className="flex flex-wrap items-center gap-x-5 gap-y-1"
           >
             <Link
               href="/woocommerce-to-shopify-csv-converter"
-              className={`hover:text-slate-900 transition-colors ${
+              className={`hover:text-[var(--ink)] transition-colors ${
                 currentPath === "/woocommerce-to-shopify-csv-converter"
-                  ? "font-semibold text-slate-900"
-                  : "text-slate-600"
+                  ? "font-semibold text-[var(--ink)]"
+                  : "text-[var(--ink-secondary)]"
               }`}
             >
               WooCommerce to Shopify CSV
             </Link>
             <Link
               href="/shopify-301-redirect-csv-generator"
-              className={`hover:text-slate-900 transition-colors ${
+              className={`hover:text-[var(--ink)] transition-colors ${
                 currentPath === "/shopify-301-redirect-csv-generator"
-                  ? "font-semibold text-slate-900"
-                  : "text-slate-600"
+                  ? "font-semibold text-[var(--ink)]"
+                  : "text-[var(--ink-secondary)]"
               }`}
             >
               301 Redirect CSV Generator
@@ -342,7 +349,7 @@ export function SeoLandingShell({
               href="https://skupatch.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--forest)] hover:text-[var(--forest-hover)] underline underline-offset-4 decoration-[var(--forest-border)] hover:decoration-[var(--forest)] transition-colors"
             >
               <span>skupatch.com</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

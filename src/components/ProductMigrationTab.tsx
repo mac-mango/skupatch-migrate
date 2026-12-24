@@ -84,35 +84,43 @@ const WARNING_CODE_META: Record<
 > = {
   MISSING_SKU: {
     label: "Missing SKU",
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    badgeClass:
+      "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber-ink)]",
   },
   INVALID_PRICE: {
     label: "Invalid Price",
-    badgeClass: "border-rose-200 bg-rose-50 text-rose-800",
+    badgeClass:
+      "border-[var(--rose-border)] bg-[var(--rose-soft)] text-[var(--rose-ink)]",
   },
   INVALID_IMAGE_URL: {
     label: "Image URL",
-    badgeClass: "border-rose-200 bg-rose-50 text-rose-800",
+    badgeClass:
+      "border-[var(--rose-border)] bg-[var(--rose-soft)] text-[var(--rose-ink)]",
   },
   STRIPPED_SHORTCODE: {
     label: "Stripped Shortcode",
-    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-800",
+    badgeClass:
+      "border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] text-[var(--cobalt)]",
   },
   ORPHAN_VARIATION: {
     label: "Orphan Variation",
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    badgeClass:
+      "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber-ink)]",
   },
   DUPLICATE_HANDLE: {
     label: "Duplicate Handle",
-    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-800",
+    badgeClass:
+      "border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] text-[var(--cobalt)]",
   },
   MISSING_TITLE: {
     label: "Missing Title",
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    badgeClass:
+      "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber-ink)]",
   },
   GENERAL: {
     label: "Auto-Fixed",
-    badgeClass: "border-slate-200 bg-slate-100 text-slate-700",
+    badgeClass:
+      "border-[var(--border)] bg-[var(--canvas-subtle)] text-[var(--ink-secondary)]",
   },
 };
 
@@ -283,348 +291,262 @@ export function ProductMigrationTab({
     : isWooDetected;
 
   return (
-    <div className="space-y-5">
-      {/* 1. Upload & Sample Loader Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900">
-              Product Migration Converter
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-              Upload a WooCommerce export or flat distributor{" "}
-              <span className="font-mono text-xs text-slate-800">.xlsx</span> /{" "}
-              <span className="font-mono text-xs text-slate-800">.csv</span>{" "}
-              sheet to generate a strict Shopify parent/variant Product CSV.
-            </p>
-          </div>
-
-          <button
-            id="load-sample-woo-btn"
-            type="button"
-            onClick={handleLoadSample}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition-colors cursor-pointer"
-          >
-            <Sparkles className="h-4 w-4 shrink-0" />
-            Load Sample WooCommerce Export
-          </button>
-        </div>
-
-        <div className="mt-5">
-          <FileDropzone
-            label="Drop WooCommerce CSV or Supplier .xlsx Export"
-            hint="Accepts .csv, .xlsx, or .xls — automatically reads the first non-empty worksheet. 100% browser-local."
-            accept=".csv,.xlsx,.xls"
-            fileName={table?.fileName ?? null}
-            rowCount={table?.rowCount}
-            colCount={table?.headers.length}
-            sheetName={table?.sheetName}
-            isLoading={isParsing}
-            error={parseError}
-            onFileSelect={handleFileSelect}
-            onClear={handleClear}
-            compact={Boolean(table)}
-          />
-        </div>
-
-        {/* Detected Mode & File Metadata Strip */}
-        {table ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/75 px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {effectiveWooDetected ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                  WooCommerce Export Auto-Detected
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-                  Custom Spreadsheet Mode
-                </span>
-              )}
-
-              <span className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-mono tabular-nums text-slate-700">
-                {table.rowCount.toLocaleString()}{" "}
-                {table.rowCount === 1 ? "row" : "rows"}
-              </span>
-
-              <span className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-mono tabular-nums text-slate-700">
-                {table.headers.length}{" "}
-                {table.headers.length === 1 ? "col" : "cols"}
-              </span>
-
-              {table.sheetName ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-mono text-slate-700">
-                  <FileSpreadsheet className="h-3 w-3 text-slate-400" />
-                  Sheet: {table.sheetName}
-                </span>
-              ) : null}
-            </div>
-
-            <span className="text-xs font-mono text-slate-500 truncate max-w-xs">
-              {table.fileName}
-            </span>
-          </div>
-        ) : null}
-      </section>
-
-      {/* Empty State Guide when no file is loaded */}
+    <div className="space-y-6">
+      {/* Empty State: Asymmetric Split Studio Stage */}
       {!table || !mapping || !result ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Built for zero-rejection Shopify product migrations
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Drop a spreadsheet above or load the 12-row sample WooCommerce
-                export to inspect live conversion, image splitting, and warnings.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Try 12-Row WooCommerce Sample
-            </button>
-          </div>
+        <>
+          <section className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
+            {/* Left 7 Cols: Primary File Drop Surface */}
+            <div className="lg:col-span-7 studio-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+              <FileDropzone
+                label="Drop WooCommerce CSV or Supplier .xlsx Export"
+                hint="Reads the first non-empty worksheet automatically. Handles simple, variable, and variation hierarchies plus arbitrary supplier spreadsheets."
+                accept=".csv,.xlsx,.xls"
+                fileName={null}
+                isLoading={isParsing}
+                error={parseError}
+                onFileSelect={handleFileSelect}
+                onClear={handleClear}
+              />
 
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-              <div className="flex items-center gap-2 text-slate-900">
-                <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
-                <h4 className="text-xs font-semibold uppercase tracking-wide">
-                  1. Parent / Variant Rules
-                </h4>
+              <div className="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                <span>
+                  Supports up to{" "}
+                  <strong className="font-data text-[var(--ink)]">2,048</strong>{" "}
+                  variants &amp;{" "}
+                  <strong className="font-data text-[var(--ink)]">250</strong>{" "}
+                  media rows per product
+                </span>
+                <span className="font-data text-[11px] text-[var(--forest)] font-medium">
+                  Shopify 2026 CSV Spec
+                </span>
               </div>
-              <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+            </div>
+
+            {/* Right 5 Cols: Obsidian Transformation Preview + 1-Click Sample Launcher */}
+            <div className="lg:col-span-5 studio-dark-panel rounded-2xl p-5 sm:p-6 text-[#ecf2ee] flex flex-col justify-between gap-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-data text-[11px] font-semibold uppercase tracking-wider text-[#7ee0a8]">
+                    Live Engine Preview
+                  </span>
+                  <span className="font-data text-[10px] text-[#c4d3ca] rounded border border-white/10 bg-white/5 px-2 py-0.5">
+                    12-row dataset
+                  </span>
+                </div>
+
+                <h2 className="mt-2 font-display text-lg sm:text-xl font-bold tracking-[-0.02em] text-white">
+                  Inspect a real WooCommerce → Shopify conversion in one click.
+                </h2>
+
+                {/* Miniature schema transformation readout */}
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-3.5 font-data text-[11px] space-y-2">
+                  <div className="flex items-center justify-between text-[#c4d3ca]">
+                    <span>variable + 4 variations</span>
+                    <span className="text-[#7ee0a8]">→ 1 Handle · 4 Variants</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#c4d3ca]">
+                    <span>[vc_row] / Elementor</span>
+                    <span className="text-[#7ee0a8]">→ Clean Body (HTML)</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#c4d3ca]">
+                    <span>Sale $119 / Reg $148</span>
+                    <span className="text-[#7ee0a8]">→ Price + Compare At</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#c4d3ca]">
+                    <span>Comma image galleries</span>
+                    <span className="text-[#7ee0a8]">→ Extra Image Rows</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <button
+                  id="load-sample-woo-btn"
+                  type="button"
+                  onClick={handleLoadSample}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#18804f] hover:bg-[#1e965d] border border-[#34d399]/35 px-4 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(24,128,79,0.75)] transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6ee7b7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111916]"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span>Load Sample WooCommerce Export</span>
+                </button>
+                <p className="text-[11px] text-[#c4d3ca] text-center">
+                  Includes live hosted sample JPEGs ready for Shopify dev-store import tests.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Clean Editorial 3-Column Spec Strip directly on Canvas (No over-nested cards) */}
+          <section
+            aria-label="Conversion rules summary"
+            className="grid grid-cols-1 gap-6 md:grid-cols-3 pt-4 border-t border-[var(--border)]"
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="font-data text-xs font-bold text-[var(--forest)]">
+                  01
+                </span>
+                <h3 className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--ink)]">
+                  Strict Parent / Variant Inheritance
+                </h3>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[var(--ink-secondary)] leading-relaxed">
                 Inherits copy, tags, categories, and media from{" "}
-                <span className="font-mono text-slate-800">variable</span>{" "}
+                <code className="font-data text-[11px] bg-white border border-[var(--border)] rounded px-1 py-0.5 text-[var(--ink)]">
+                  variable
+                </code>{" "}
                 parents onto the first child variant, then clears parent-only
                 columns on subsequent rows per Shopify&apos;s spec.
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-              <div className="flex items-center gap-2 text-slate-900">
-                <Code2 className="h-4 w-4 text-indigo-600 shrink-0" />
-                <h4 className="text-xs font-semibold uppercase tracking-wide">
-                  2. Shortcode &amp; Price Cleanup
-                </h4>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="font-data text-xs font-bold text-[var(--cobalt)]">
+                  02
+                </span>
+                <h3 className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--ink)]">
+                  Shortcode, Pricing &amp; URL Repair
+                </h3>
               </div>
-              <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-[var(--ink-secondary)] leading-relaxed">
                 Strips{" "}
-                <span className="font-mono text-slate-800">[vc_row]</span>,
-                Divi, and Elementor shortcodes, maps sale vs. compare-at prices
-                correctly, and auto-fixes missing SKUs with an audit log.
+                <code className="font-data text-[11px] bg-white border border-[var(--border)] rounded px-1 py-0.5 text-[var(--ink)]">
+                  [vc_row]
+                </code>
+                , Divi, and Elementor builders, enforces sale vs. compare-at
+                pricing, upgrades{" "}
+                <code className="font-data text-[11px] bg-white border border-[var(--border)] rounded px-1 py-0.5 text-[var(--ink)]">
+                  {"//"}
+                </code>{" "}
+                image URLs, and auto-logs every fix.
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-              <div className="flex items-center gap-2 text-slate-900">
-                <Images className="h-4 w-4 text-emerald-600 shrink-0" />
-                <h4 className="text-xs font-semibold uppercase tracking-wide">
-                  3. Image Rows &amp; 301 Handoff
-                </h4>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="font-data text-xs font-bold text-[var(--forest)]">
+                  03
+                </span>
+                <h3 className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--ink)]">
+                  Gallery Rows &amp; 1-Click 301 Handoff
+                </h3>
               </div>
-              <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-[var(--ink-secondary)] leading-relaxed">
                 Splits multi-image galleries into Shopify extra image rows (or
-                strips images for safe re-imports) and sends all handles to the
-                301 Redirect tab in one click.
+                strips images for safe re-imports) and sends every generated
+                handle straight into the 301 Redirect tab.
               </p>
             </div>
-          </div>
-        </section>
+          </section>
+        </>
       ) : (
-        <>
-          {/* 2. Collapsible Smart Column Mapping Drawer */}
-          <ColumnMappingDrawer
-            headers={table.headers}
-            mapping={mapping}
-            isWooCommerceDetected={effectiveWooDetected}
-            isOpen={isMappingOpen}
-            stripImageColumns={options.stripImageColumns}
-            hasCustomOverrides={hasCustomOverrides}
-            onToggleOpen={() => setIsMappingOpen((prev) => !prev)}
-            onChangeField={handleMappingFieldChange}
-            onResetAutoDetected={handleResetAutoDetected}
-          />
+        <div className="space-y-5 animate-panel-reveal">
+          {/* 1. Compact Loaded File Bar */}
+          <section className="studio-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <FileDropzone
+              label="Loaded Catalog Source"
+              hint="Drag another .csv, .xlsx, or .xls file here anytime to replace."
+              accept=".csv,.xlsx,.xls"
+              fileName={table.fileName}
+              rowCount={table.rowCount}
+              colCount={table.headers.length}
+              sheetName={table.sheetName}
+              isLoading={isParsing}
+              error={parseError}
+              onFileSelect={handleFileSelect}
+              onClear={handleClear}
+              compact
+            />
 
-          {/* 3. Conversion Options Bar */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between gap-2 mb-3.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-                Conversion Options
-              </h3>
-              <span className="text-xs text-slate-500">
-                Changes update preview &amp; CSV immediately
-              </span>
-            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {effectiveWooDetected ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--forest-border)] bg-[var(--forest-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--forest)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" />
+                    WooCommerce Export Auto-Detected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--cobalt)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--cobalt)]" />
+                    Custom Spreadsheet Mode
+                  </span>
+                )}
 
-            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-              {/* Toggle 1: Strip Image Columns */}
-              <div
-                className={`lg:col-span-5 flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
-                  options.stripImageColumns
-                    ? "border-amber-200 bg-amber-50/45"
-                    : "border-slate-200 bg-slate-50/50"
-                }`}
+                <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-tint)] px-2 py-1 text-xs font-data text-[var(--ink-secondary)]">
+                  {table.rowCount.toLocaleString()}{" "}
+                  {table.rowCount === 1 ? "row" : "rows"}
+                </span>
+
+                <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-tint)] px-2 py-1 text-xs font-data text-[var(--ink-secondary)]">
+                  {table.headers.length}{" "}
+                  {table.headers.length === 1 ? "col" : "cols"}
+                </span>
+
+                {table.sheetName ? (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-tint)] px-2 py-1 text-xs font-data text-[var(--ink-secondary)]">
+                    <FileSpreadsheet className="h-3 w-3 text-[var(--ink-muted)]" />
+                    Sheet: {table.sheetName}
+                  </span>
+                ) : null}
+              </div>
+
+              <button
+                id="load-sample-woo-btn"
+                type="button"
+                onClick={handleLoadSample}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--obsidian)] hover:text-[var(--ink)] transition-colors cursor-pointer"
               >
-                <div className="min-w-0 space-y-0.5">
-                  <label
-                    htmlFor="toggle-strip-images"
-                    className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 cursor-pointer"
-                  >
-                    <ImageOff className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                    Strip Image Columns (Safe Re-import)
-                  </label>
-                  <p className="text-[11px] text-slate-600 leading-relaxed">
-                    Omits image columns and extra image rows so re-imports never
-                    overwrite existing Shopify product images.
-                  </p>
-                </div>
-                <button
-                  id="toggle-strip-images"
-                  type="button"
-                  role="switch"
-                  aria-checked={options.stripImageColumns}
-                  onClick={() =>
-                    setOptions((prev) => ({
-                      ...prev,
-                      stripImageColumns: !prev.stripImageColumns,
-                    }))
-                  }
-                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 cursor-pointer ${
-                    options.stripImageColumns
-                      ? "bg-emerald-600"
-                      : "bg-slate-300"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                      options.stripImageColumns
-                        ? "translate-x-4.5"
-                        : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Toggle 2: Strip Shortcodes */}
-              <div
-                className={`lg:col-span-4 flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
-                  options.cleanShortcodes
-                    ? "border-emerald-200/80 bg-emerald-50/35"
-                    : "border-slate-200 bg-slate-50/50"
-                }`}
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <label
-                    htmlFor="toggle-clean-shortcodes"
-                    className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 cursor-pointer"
-                  >
-                    <Code2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    Strip WooCommerce / Elementor Shortcodes
-                  </label>
-                  <p className="text-[11px] text-slate-600 leading-relaxed">
-                    Removes{" "}
-                    <span className="font-mono text-slate-700">[vc_row]</span>,
-                    Elementor &amp; Divi tags while keeping clean HTML.
-                  </p>
-                </div>
-                <button
-                  id="toggle-clean-shortcodes"
-                  type="button"
-                  role="switch"
-                  aria-checked={options.cleanShortcodes}
-                  onClick={() =>
-                    setOptions((prev) => ({
-                      ...prev,
-                      cleanShortcodes: !prev.cleanShortcodes,
-                    }))
-                  }
-                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 cursor-pointer ${
-                    options.cleanShortcodes ? "bg-emerald-600" : "bg-slate-300"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                      options.cleanShortcodes
-                        ? "translate-x-4.5"
-                        : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Input 3: Default Vendor */}
-              <div className="lg:col-span-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-col justify-between gap-1.5">
-                <label
-                  htmlFor="default-vendor-input"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-900"
-                >
-                  <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                  Default Vendor
-                  <span className="font-normal text-slate-400">(optional)</span>
-                </label>
-                <input
-                  id="default-vendor-input"
-                  type="text"
-                  value={options.defaultVendor}
-                  onChange={(e) =>
-                    setOptions((prev) => ({
-                      ...prev,
-                      defaultVendor: e.target.value,
-                    }))
-                  }
-                  placeholder="Fallback if no Vendor col"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                />
-              </div>
+                <Sparkles className="h-3.5 w-3.5 text-[var(--forest)]" />
+                Load Sample WooCommerce Export
+              </button>
             </div>
           </section>
 
-          {/* 4. Summary Stats Bar */}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-2xs">
+          {/* 2. Summary KPI Strip */}
+          <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <div className="studio-card-interactive rounded-2xl px-4 py-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-500">Products</p>
-                <Package className="h-4 w-4 text-emerald-600 shrink-0" />
+                <p className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                  Products
+                </p>
+                <Package className="h-4 w-4 text-[var(--forest)] shrink-0" />
               </div>
-              <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-slate-900">
+              <p className="mt-2 font-display text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums text-[var(--ink)]">
                 {result.stats.products.toLocaleString()}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
                 Unique Shopify handles
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-2xs">
+            <div className="studio-card-interactive rounded-2xl px-4 py-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-500">Variants</p>
-                <Layers className="h-4 w-4 text-indigo-600 shrink-0" />
+                <p className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                  Variants
+                </p>
+                <Layers className="h-4 w-4 text-[var(--cobalt)] shrink-0" />
               </div>
-              <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-slate-900">
+              <p className="mt-2 font-display text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums text-[var(--ink)]">
                 {result.stats.variants.toLocaleString()}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
                 From {result.stats.inputRows.toLocaleString()} input rows
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-2xs">
+            <div className="studio-card-interactive rounded-2xl px-4 py-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-500">
+                <p className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Extra Image Rows
                 </p>
-                <Images className="h-4 w-4 text-slate-500 shrink-0" />
+                <Images className="h-4 w-4 text-[var(--ink-secondary)] shrink-0" />
               </div>
-              <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-slate-900">
+              <p className="mt-2 font-display text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums text-[var(--ink)]">
                 {result.stats.extraImageRows.toLocaleString()}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
                 {options.stripImageColumns
                   ? "Omitted (safe re-import on)"
                   : "Overflow gallery images"}
@@ -641,42 +563,42 @@ export function ProductMigrationTab({
               }}
               disabled={result.warnings.length === 0}
               aria-expanded={isWarningsOpen}
-              className={`rounded-xl border px-4 py-3.5 text-left shadow-2xs transition-colors ${
+              className={`rounded-2xl border px-4 py-4 text-left transition-all ${
                 result.warnings.length > 0
                   ? isWarningsOpen
-                    ? "border-amber-400 bg-amber-50/80 cursor-pointer"
-                    : "border-amber-200 bg-amber-50/40 hover:bg-amber-50/80 cursor-pointer"
-                  : "border-slate-200 bg-white cursor-default"
+                    ? "border-[#d6953a] bg-[var(--amber-soft)] shadow-[0_8px_20px_-14px_rgba(138,67,5,0.35)] cursor-pointer"
+                    : "border-[var(--amber-border)] bg-[var(--amber-soft)]/70 hover:bg-[var(--amber-soft)] hover:-translate-y-0.5 cursor-pointer"
+                  : "studio-card cursor-default"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <p
-                  className={`text-xs font-medium ${
+                  className={`font-data text-[11px] font-semibold uppercase tracking-wider ${
                     result.warnings.length > 0
-                      ? "text-amber-900"
-                      : "text-slate-500"
+                      ? "text-[var(--amber-ink)]"
+                      : "text-[var(--ink-muted)]"
                   }`}
                 >
                   Auto-Fixed Warnings
                 </p>
                 {result.warnings.length > 0 ? (
-                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                  <AlertTriangle className="h-4 w-4 text-[#c26d08] shrink-0" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-[var(--forest)] shrink-0" />
                 )}
               </div>
-              <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <div className="mt-2 flex items-baseline justify-between gap-2">
                 <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${
+                  className={`font-display text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums ${
                     result.warnings.length > 0
-                      ? "text-amber-950"
-                      : "text-slate-900"
+                      ? "text-[#5c2c02]"
+                      : "text-[var(--ink)]"
                   }`}
                 >
                   {result.stats.autoFixedWarnings.toLocaleString()}
                 </p>
                 {result.warnings.length > 0 ? (
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-800">
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--amber-ink)]">
                     {isWarningsOpen ? "Hide" : "Inspect"}
                     {isWarningsOpen ? (
                       <ChevronUp className="h-3.5 w-3.5" />
@@ -687,10 +609,10 @@ export function ProductMigrationTab({
                 ) : null}
               </div>
               <p
-                className={`mt-0.5 text-[11px] ${
+                className={`mt-1.5 text-[11px] ${
                   result.warnings.length > 0
-                    ? "text-amber-800/90"
-                    : "text-slate-500"
+                    ? "text-[var(--amber-ink)]/90"
+                    : "text-[var(--ink-muted)]"
                 }`}
               >
                 {result.warnings.length > 0
@@ -700,32 +622,32 @@ export function ProductMigrationTab({
             </button>
           </section>
 
-          {/* 4b. Collapsible Auto-Fixed Warnings Drawer */}
+          {/* 2b. Collapsible Auto-Fixed Warnings Drawer */}
           {isWarningsOpen && result.warnings.length > 0 ? (
             <section
               aria-label="Auto-fixed migration warnings"
-              className="rounded-2xl border border-amber-200 bg-amber-50/40 shadow-xs overflow-hidden"
+              className="rounded-2xl border border-[var(--amber-border)] bg-white shadow-[0_8px_24px_-16px_rgba(138,67,5,0.22)] overflow-hidden animate-panel-reveal"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-amber-50/90 border-b border-amber-200/80">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-[var(--amber-soft)] border-b border-[var(--amber-border)]">
                 <div className="flex items-center gap-2">
-                  <Wrench className="h-4 w-4 text-amber-700 shrink-0" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-950">
+                  <Wrench className="h-4 w-4 text-[var(--amber-ink)] shrink-0" />
+                  <h3 className="font-data text-[11px] font-semibold uppercase tracking-wider text-[#5c2c02]">
                     Auto-Fixed Migration Warnings
                   </h3>
-                  <span className="rounded-full bg-amber-200/70 px-2 py-0.5 text-[11px] font-semibold font-mono tabular-nums text-amber-950">
+                  <span className="rounded-md bg-white/80 border border-[var(--amber-border)] px-2 py-0.5 text-[11px] font-semibold font-data text-[var(--amber-ink)]">
                     {result.warnings.length}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsWarningsOpen(false)}
-                  className="text-xs font-semibold text-amber-900 hover:text-amber-950 cursor-pointer"
+                  className="text-xs font-semibold text-[var(--amber-ink)] hover:text-[#5c2c02] cursor-pointer"
                 >
                   Collapse
                 </button>
               </div>
 
-              <ul className="divide-y divide-amber-200/60 max-h-72 overflow-y-auto bg-white/90">
+              <ul className="divide-y divide-[var(--border)] max-h-72 overflow-y-auto bg-white">
                 {result.warnings.map((warning) => {
                   const meta =
                     WARNING_CODE_META[warning.code] ??
@@ -741,20 +663,20 @@ export function ProductMigrationTab({
                         >
                           {meta.label}
                         </span>
-                        <span className="inline-flex shrink-0 items-center rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-slate-700">
+                        <span className="inline-flex shrink-0 items-center rounded bg-[var(--canvas-subtle)] px-1.5 py-0.5 text-[11px] font-data text-[var(--ink-secondary)]">
                           Row {warning.rowIndex}
                         </span>
                         {warning.sku ? (
-                          <span className="inline-flex shrink-0 items-center rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-mono text-slate-800">
+                          <span className="inline-flex shrink-0 items-center rounded bg-[var(--canvas-subtle)] px-1.5 py-0.5 text-[11px] font-data text-[var(--ink)]">
                             SKU: {warning.sku}
                           </span>
                         ) : null}
                         {warning.handle ? (
-                          <span className="inline-flex shrink-0 items-center rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-mono text-indigo-800">
+                          <span className="inline-flex shrink-0 items-center rounded bg-[var(--cobalt-soft)] px-1.5 py-0.5 text-[11px] font-data text-[var(--cobalt)]">
                             /{warning.handle}
                           </span>
                         ) : null}
-                        <span className="text-slate-700 leading-snug">
+                        <span className="text-[var(--ink-secondary)] leading-snug">
                           {warning.message}
                         </span>
                       </div>
@@ -765,33 +687,185 @@ export function ProductMigrationTab({
             </section>
           ) : null}
 
+          {/* 3. Collapsible Smart Column Mapping Drawer */}
+          <ColumnMappingDrawer
+            headers={table.headers}
+            mapping={mapping}
+            isWooCommerceDetected={effectiveWooDetected}
+            isOpen={isMappingOpen}
+            stripImageColumns={options.stripImageColumns}
+            hasCustomOverrides={hasCustomOverrides}
+            onToggleOpen={() => setIsMappingOpen((prev) => !prev)}
+            onChangeField={handleMappingFieldChange}
+            onResetAutoDetected={handleResetAutoDetected}
+          />
+
+          {/* 4. Conversion Options Bar */}
+          <section className="studio-card rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
+              <h3 className="font-data text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+                Conversion Options
+              </h3>
+              <span className="text-xs text-[var(--ink-muted)]">
+                Updates preview &amp; export instantly
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+              {/* Toggle 1: Strip Image Columns */}
+              <div
+                className={`lg:col-span-5 flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
+                  options.stripImageColumns
+                    ? "border-[var(--amber-border)] bg-[var(--amber-soft)]/55"
+                    : "border-[var(--border)] bg-[var(--surface-tint)]"
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <label
+                    htmlFor="toggle-strip-images"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)] cursor-pointer"
+                  >
+                    <ImageOff className="h-3.5 w-3.5 text-[#c26d08] shrink-0" />
+                    Strip Image Columns (Safe Re-import)
+                  </label>
+                  <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed">
+                    Omits image columns and extra image rows so re-imports never
+                    overwrite existing Shopify product images.
+                  </p>
+                </div>
+                <button
+                  id="toggle-strip-images"
+                  type="button"
+                  role="switch"
+                  aria-checked={options.stripImageColumns}
+                  onClick={() =>
+                    setOptions((prev) => ({
+                      ...prev,
+                      stripImageColumns: !prev.stripImageColumns,
+                    }))
+                  }
+                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2 cursor-pointer ${
+                    options.stripImageColumns
+                      ? "bg-[var(--forest)]"
+                      : "bg-[#ccc8ba]"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                      options.stripImageColumns
+                        ? "translate-x-4.5"
+                        : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Toggle 2: Strip Shortcodes */}
+              <div
+                className={`lg:col-span-4 flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
+                  options.cleanShortcodes
+                    ? "border-[var(--forest-border)] bg-[var(--forest-soft)]/45"
+                    : "border-[var(--border)] bg-[var(--surface-tint)]"
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <label
+                    htmlFor="toggle-clean-shortcodes"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)] cursor-pointer"
+                  >
+                    <Code2 className="h-3.5 w-3.5 text-[var(--forest)] shrink-0" />
+                    Strip WooCommerce / Elementor Shortcodes
+                  </label>
+                  <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed">
+                    Removes{" "}
+                    <span className="font-data text-[var(--ink)]">[vc_row]</span>,
+                    Elementor &amp; Divi tags while keeping clean HTML.
+                  </p>
+                </div>
+                <button
+                  id="toggle-clean-shortcodes"
+                  type="button"
+                  role="switch"
+                  aria-checked={options.cleanShortcodes}
+                  onClick={() =>
+                    setOptions((prev) => ({
+                      ...prev,
+                      cleanShortcodes: !prev.cleanShortcodes,
+                    }))
+                  }
+                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2 cursor-pointer ${
+                    options.cleanShortcodes ? "bg-[var(--forest)]" : "bg-[#ccc8ba]"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                      options.cleanShortcodes
+                        ? "translate-x-4.5"
+                        : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Input 3: Default Vendor */}
+              <div className="lg:col-span-3 rounded-xl border border-[var(--border)] bg-[var(--surface-tint)] p-3.5 flex flex-col justify-between gap-1.5">
+                <label
+                  htmlFor="default-vendor-input"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]"
+                >
+                  <Building2 className="h-3.5 w-3.5 text-[var(--cobalt)] shrink-0" />
+                  Default Vendor
+                  <span className="font-normal text-[var(--ink-muted)]">
+                    (optional)
+                  </span>
+                </label>
+                <input
+                  id="default-vendor-input"
+                  type="text"
+                  value={options.defaultVendor}
+                  onChange={(e) =>
+                    setOptions((prev) => ({
+                      ...prev,
+                      defaultVendor: e.target.value,
+                    }))
+                  }
+                  placeholder="Fallback if no Vendor col"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--forest)] focus:outline-none focus:ring-2 focus:ring-[var(--forest)]/15"
+                />
+              </div>
+            </div>
+          </section>
+
           {/* 4c. Shopify 15 MB CSV Import Cap Warning */}
           {exceedsShopifySizeLimit ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 text-xs text-[#5c2c02]"
             >
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#c26d08] mt-0.5" />
               <div>
                 <span className="font-semibold">
-                  Estimated CSV size (~{(estimatedCsvBytes / (1024 * 1024)).toFixed(1)} MB) exceeds Shopify&apos;s 15 MB import limit.
+                  Estimated CSV size (~
+                  {(estimatedCsvBytes / (1024 * 1024)).toFixed(1)} MB) exceeds
+                  Shopify&apos;s 15 MB import limit.
                 </span>{" "}
-                Split the downloaded CSV along product Handle boundaries into chunks under 15 MB before importing into Shopify Admin.
+                Split the downloaded CSV along product Handle boundaries into
+                chunks under 15 MB before importing into Shopify Admin.
               </div>
             </div>
           ) : null}
 
           {/* 5. Primary Export Actions + Live Preview Table */}
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+          <section className="studio-card rounded-2xl overflow-hidden">
             {/* Toolbar & CTAs */}
-            <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between border-b border-slate-200 bg-slate-50/60">
+            <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between border-b border-[var(--border)] bg-[var(--surface-tint)]">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Table2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <Table2 className="h-4 w-4 text-[var(--forest)] shrink-0" />
+                  <h3 className="font-display text-base font-bold tracking-[-0.015em] text-[var(--ink)]">
                     Shopify Product CSV Preview
                   </h3>
-                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-mono tabular-nums font-medium text-slate-700">
+                  <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-white px-2 py-0.5 text-[11px] font-data font-medium text-[var(--ink-secondary)]">
                     {result.rows.length > 0
                       ? `Showing 1–${previewEntries.length} of ${result.rows.length.toLocaleString()} rows`
                       : "Showing 0 rows"}
@@ -799,18 +873,18 @@ export function ProductMigrationTab({
                 </div>
 
                 {/* Row Type Legend */}
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center gap-3.5 text-[11px] text-[var(--ink-muted)]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span className="h-2 w-2 rounded-full bg-[var(--forest)]" />
                     First Variant (full product fields)
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-slate-400" />
+                    <span className="h-2 w-2 rounded-full bg-[#9ca7a1]" />
                     Additional Variant (parent cols blank)
                   </span>
                   {!options.stripImageColumns ? (
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-indigo-500" />
+                      <span className="h-2 w-2 rounded-full bg-[var(--cobalt)]" />
                       Extra Image Row (Handle + Image only)
                     </span>
                   ) : null}
@@ -823,7 +897,7 @@ export function ProductMigrationTab({
                   type="button"
                   disabled={result.rows.length === 0}
                   onClick={handleDownloadCsv}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition-colors cursor-pointer"
+                  className="btn-forest inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2 cursor-pointer"
                 >
                   {justDownloaded ? (
                     <>
@@ -843,10 +917,10 @@ export function ProductMigrationTab({
                   type="button"
                   disabled={result.redirectSeeds.length === 0}
                   onClick={handleSendRedirects}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-indigo-800 hover:bg-indigo-100 hover:border-indigo-300 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--obsidian)]/20 bg-[var(--obsidian)] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1e2c26] disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--obsidian)] focus-visible:ring-offset-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>Send Products to 301 Redirect Tab</span>
-                  <span className="rounded-md bg-indigo-200/70 px-1.5 py-0.5 text-xs font-mono tabular-nums text-indigo-900">
+                  <span className="rounded bg-white/15 px-1.5 py-0.5 text-xs font-data text-[#7ee0a8]">
                     {result.redirectSeeds.length}
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
@@ -856,24 +930,24 @@ export function ProductMigrationTab({
 
             {/* Scrollable Preview Table */}
             {previewEntries.length === 0 ? (
-              <div className="px-6 py-12 text-center text-sm text-slate-500">
+              <div className="px-6 py-12 text-center text-sm text-[var(--ink-muted)]">
                 No output rows generated. Check your column mappings above to
                 ensure product rows are mapped.
               </div>
             ) : (
               <div className="data-scroll max-h-[540px] overflow-auto">
                 <table className="w-full border-collapse text-left text-xs">
-                  <thead className="sticky top-0 z-10 bg-slate-100/95 backdrop-blur-xs shadow-[inset_0_-1px_0_0_#e2e8f0]">
+                  <thead className="sticky top-0 z-10 bg-[#f2f1eb]/95 backdrop-blur-xs shadow-[inset_0_-1px_0_0_var(--border)]">
                     <tr>
                       <th
                         scope="col"
-                        className="sticky left-0 z-20 bg-slate-100 px-3 py-2.5 font-mono text-[11px] font-semibold text-slate-500 border-r border-slate-200/80 whitespace-nowrap"
+                        className="sticky left-0 z-20 bg-[#f2f1eb] px-3 py-2.5 font-data text-[11px] font-semibold text-[var(--ink-muted)] border-r border-[var(--border)] whitespace-nowrap"
                       >
                         #
                       </th>
                       <th
                         scope="col"
-                        className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600 border-r border-slate-200/80 whitespace-nowrap"
+                        className="px-3 py-2.5 font-data text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)] border-r border-[var(--border)] whitespace-nowrap"
                       >
                         Row Kind
                       </th>
@@ -881,27 +955,27 @@ export function ProductMigrationTab({
                         <th
                           key={header}
                           scope="col"
-                          className="px-3 py-2.5 text-[11px] font-semibold text-slate-700 border-r border-slate-200/60 last:border-r-0 whitespace-nowrap"
+                          className="px-3 py-2.5 text-[11px] font-semibold text-[var(--ink)] border-r border-[var(--border)]/70 last:border-r-0 whitespace-nowrap"
                         >
                           {header}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#efede6]">
                     {previewEntries.map(({ rowNumber, kind, row }) => {
                       const rowBg =
                         kind === "extra-image"
-                          ? "bg-indigo-50/35 hover:bg-indigo-50/70"
+                          ? "bg-[var(--cobalt-soft)]/35 hover:bg-[var(--cobalt-soft)]/65"
                           : kind === "additional-variant"
-                          ? "bg-slate-50/55 hover:bg-slate-100/60"
-                          : "bg-white hover:bg-emerald-50/30";
+                          ? "bg-[var(--surface-tint)] hover:bg-[#f2f1eb]"
+                          : "bg-white hover:bg-[var(--forest-soft)]/35";
 
                       const stickyBg =
                         kind === "extra-image"
-                          ? "bg-indigo-50/80"
+                          ? "bg-[#eff5f9]"
                           : kind === "additional-variant"
-                          ? "bg-slate-50"
+                          ? "bg-[var(--surface-tint)]"
                           : "bg-white";
 
                       return (
@@ -910,24 +984,24 @@ export function ProductMigrationTab({
                           className={`transition-colors ${rowBg}`}
                         >
                           <td
-                            className={`sticky left-0 z-10 px-3 py-2 font-mono tabular-nums text-[11px] text-slate-400 border-r border-slate-200/70 whitespace-nowrap ${stickyBg}`}
+                            className={`sticky left-0 z-10 px-3 py-2.5 font-data text-[11px] text-[var(--ink-muted)] border-r border-[var(--border)]/80 whitespace-nowrap ${stickyBg}`}
                           >
                             {rowNumber}
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-200/70 whitespace-nowrap">
+                          <td className="px-3 py-2.5 border-r border-[var(--border)]/80 whitespace-nowrap">
                             {kind === "first-variant" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--forest-border)] bg-[var(--forest-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--forest)]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)]" />
                                 First Variant
                               </span>
                             ) : kind === "extra-image" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
-                                <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--cobalt)]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--cobalt)]" />
                                 Extra Image
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                                <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--canvas-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#8f9b95]" />
                                 Variant
                               </span>
                             )}
@@ -942,22 +1016,22 @@ export function ProductMigrationTab({
                               <td
                                 key={`${rowNumber}-${header}`}
                                 title={!isBlank ? val : undefined}
-                                className={`px-3 py-2 border-r border-slate-100 last:border-r-0 whitespace-nowrap ${
-                                  isMono
-                                    ? "font-mono tabular-nums text-[11px]"
-                                    : "text-xs"
+                                className={`px-3 py-2.5 border-r border-[#efede6] last:border-r-0 whitespace-nowrap ${
+                                  isMono ? "font-data text-[11px]" : "text-xs"
                                 } ${
-                                  isWide ? "max-w-[240px] truncate" : "max-w-[180px] truncate"
+                                  isWide
+                                    ? "max-w-[240px] truncate"
+                                    : "max-w-[180px] truncate"
                                 } ${
                                   isBlank
-                                    ? "text-slate-300 select-none"
+                                    ? "text-[#cbc7b9] select-none"
                                     : header === "Handle"
-                                    ? "font-medium text-slate-900"
+                                    ? "font-medium text-[var(--ink)]"
                                     : header === "Variant Price"
-                                    ? "font-semibold text-emerald-700"
+                                    ? "font-semibold text-[var(--forest)]"
                                     : header === "Variant Compare At Price"
-                                    ? "text-slate-500 line-through"
-                                    : "text-slate-700"
+                                    ? "text-[var(--ink-muted)] line-through"
+                                    : "text-[var(--ink-secondary)]"
                                 }`}
                               >
                                 {isBlank ? "—" : val}
@@ -972,7 +1046,7 @@ export function ProductMigrationTab({
               </div>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );

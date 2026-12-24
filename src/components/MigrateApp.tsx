@@ -13,7 +13,6 @@ import {
   ArrowUpRight,
   CheckCircle2,
   GitFork,
-  Layers,
   Lock,
   Mail,
   ShieldCheck,
@@ -21,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { type ProductRedirectSeed } from "@/lib/types";
+import { BrandMark } from "./BrandMark";
 import { ProductMigrationTab } from "./ProductMigrationTab";
 import { RedirectGeneratorTab } from "./RedirectGeneratorTab";
 
@@ -49,6 +49,7 @@ interface TabMeta {
   label: string;
   title: string;
   description: string;
+  metaTag: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
@@ -57,22 +58,24 @@ const TABS: TabMeta[] = [
     id: "products",
     domId: "tab-products",
     panelId: "panel-products",
-    stepNumber: "1",
+    stepNumber: "01",
     label: "1. Product Migration Converter",
-    title: "Product Migration Converter",
+    title: "Turn messy WooCommerce & supplier sheets into strict Shopify CSVs.",
     description:
-      "Convert WooCommerce exports or supplier .xlsx sheets into strict Shopify Product CSVs with variant grouping, image rows, pricing rules, and shortcode cleanup.",
+      "Parent-to-variant inheritance, 3-option compaction, gallery image rows, sale vs. compare-at pricing, and shortcode cleanup — computed locally in milliseconds.",
+    metaTag: "WooCommerce / .xlsx → Shopify Product CSV",
     icon: Table2,
   },
   {
     id: "redirects",
     domId: "tab-redirects",
     panelId: "panel-redirects",
-    stepNumber: "2",
+    stepNumber: "02",
     label: "2. 301 Redirect CSV Generator",
-    title: "301 Redirect CSV Generator",
+    title: "Ship clean Shopify 301 redirects without losing search equity.",
     description:
-      "Generate clean Shopify-ready 301 Redirect CSVs with protocol stripping, duplicate removal, self-redirect filtering, and reserved path warnings.",
+      "Normalize legacy domains, flatten redirect chains, drop multi-hop loops, deduplicate sources, and catch Shopify-reserved routes before upload.",
+    metaTag: "Redirect from,Redirect to • UTF-8 LF",
     icon: GitFork,
   },
 ];
@@ -131,21 +134,21 @@ export function MigrateApp() {
   const activeTabMeta = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
-      {/* Compact Top Service Bar — always visible on both desktop and mobile */}
+    <div className="min-h-screen flex flex-col studio-canvas text-[var(--ink)] overflow-x-hidden">
+      {/* Compact Top Service Bar — visible on both desktop and mobile */}
       <div
         id="migrate-service-bar"
-        className="border-b border-slate-800 bg-slate-900 text-slate-100"
+        className="border-b border-white/10 bg-[var(--obsidian)] text-[#e8ece9]"
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <p className="text-xs sm:text-[13px] text-slate-200 leading-snug">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          <p className="text-xs sm:text-[13px] text-[#d7dfd9] leading-snug">
             Migrating a messy 500+ SKU WooCommerce/Magento store or distributor
             .xlsx? Get a free 25-SKU dev-store-tested sample overnight.
           </p>
           <a
             id="migrate-service-email-link"
             href="mailto:parshant@skupatch.com?subject=25-SKU%20Migration%20Sample"
-            className="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-[#177a4d] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1e925d] transition-colors whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
           >
             <Mail className="h-3.5 w-3.5 shrink-0" />
             <span>Email parshant@skupatch.com</span>
@@ -153,29 +156,29 @@ export function MigrateApp() {
         </div>
       </div>
 
-      {/* Minimal Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      {/* Minimal Translucent Studio Header */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[#f5f4ef]/88 backdrop-blur-md">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
             {/* Brand + Browser-Local Trust Pill */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs">
-                  <Layers className="h-5 w-5" />
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-lg font-bold tracking-tight text-slate-900">
-                    SkuPatch{" "}
-                    <span className="text-indigo-600">Migrate</span>
+                <BrandMark className="h-9 w-9 shrink-0" />
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+                    SkuPatch
+                  </span>
+                  <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-[var(--forest)]">
+                    Migrate
                   </span>
                 </div>
               </div>
 
               <div
                 id="trust-pill"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1 text-xs font-medium text-emerald-800"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--forest-border)] bg-[var(--forest-soft)]/90 px-3 py-1 text-[11px] font-semibold tracking-tight text-[var(--forest)]"
               >
-                <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                <Lock className="h-3 w-3 shrink-0" />
                 <span>100% Browser-Local</span>
               </div>
             </div>
@@ -186,7 +189,7 @@ export function MigrateApp() {
                 href="https://skupatch.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink)] shadow-[0_1px_2px_rgba(17,25,22,0.04)] hover:border-[var(--obsidian)] hover:bg-[var(--obsidian)] hover:text-white transition-all"
               >
                 <span>CSV Patcher</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -197,32 +200,35 @@ export function MigrateApp() {
       </header>
 
       {/* Main Workbench */}
-      <main className="flex-1 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6">
-        {/* Workspace Header & Tab Switcher */}
-        <section
-          aria-label="Migration tools switcher"
-          className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+      <main className="flex-1 mx-auto w-full max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-8 pb-12">
+        {/* Editorial Hero + Architectural 2-Step Switcher (Unboxed on Canvas) */}
+        <section aria-label="Migration tools switcher" className="mb-7">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <h1 className="font-display text-[26px] sm:text-[34px] font-bold tracking-[-0.035em] leading-[1.12] text-[var(--ink)]">
                 {activeTabMeta.title}
               </h1>
-              <p className="mt-1 text-sm text-slate-600 max-w-3xl leading-relaxed">
+              <p className="mt-2.5 text-sm sm:text-[15px] text-[var(--ink-secondary)] leading-relaxed max-w-2xl">
                 {activeTabMeta.description}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span>Zero server uploads • RFC 4180 UTF-8 CSV output</span>
+            <div className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+              <span className="inline-flex items-center gap-1.5 font-data text-[11px] font-medium text-[var(--ink-secondary)] bg-white/80 border border-[var(--border)] rounded-md px-2.5 py-1">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--forest)] shrink-0" />
+                Zero server uploads · RFC 4180 UTF-8 LF
+              </span>
+              <span className="font-data text-[11px] text-[var(--ink-muted)] px-0.5">
+                {activeTabMeta.metaTag}
+              </span>
             </div>
           </div>
 
+          {/* Architectural Tab Bar */}
           <div
             role="tablist"
             aria-label="SkuPatch Migrate Tabs"
-            className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2.5 rounded-xl bg-slate-100/90 p-1.5 border border-slate-200/70"
+            className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -239,44 +245,51 @@ export function MigrateApp() {
                   aria-selected={isActive}
                   aria-controls={tab.panelId}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center justify-between gap-2 rounded-lg px-4 py-2.5 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 ${
+                  className={`group relative flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)] ${
                     isActive
-                      ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
+                      ? "bg-white text-[var(--ink)] border border-[var(--obsidian)]/85 shadow-[0_2px_4px_rgba(17,25,22,0.06),0_12px_26px_-16px_rgba(17,25,22,0.22)]"
+                      : "bg-white/60 text-[var(--ink-secondary)] border border-[var(--border)] hover:bg-white hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
                         isActive
-                          ? "bg-emerald-600 text-white"
-                          : "bg-slate-200/80 text-slate-600"
+                          ? "bg-[var(--obsidian)] text-white"
+                          : "bg-[var(--canvas-subtle)] text-[var(--ink-secondary)] group-hover:bg-[#e5e3da] group-hover:text-[var(--ink)]"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-sm font-semibold">{tab.label}</span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold tracking-[-0.01em] truncate">
+                        {tab.label}
+                      </div>
+                      <div className="font-data text-[11px] text-[var(--ink-muted)] truncate mt-0.5">
+                        {tab.metaTag}
+                      </div>
+                    </div>
                   </div>
 
                   {showSyncedBadge ? (
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-data font-semibold ${
+                      className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-data font-semibold border ${
                         isActive
-                          ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                          : "bg-indigo-100/80 text-indigo-700 border border-indigo-200/70"
+                          ? "bg-[var(--cobalt-soft)] text-[var(--cobalt)] border-[var(--cobalt-border)]"
+                          : "bg-[var(--cobalt-soft)]/80 text-[var(--cobalt)] border-[var(--cobalt-border)]/80"
                       }`}
                     >
                       {redirectSeeds.length.toLocaleString()} synced
                     </span>
                   ) : (
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-data font-semibold ${
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-data font-semibold border ${
                         isActive
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-slate-200/70 text-slate-600"
+                          ? "bg-[var(--forest-soft)] text-[var(--forest)] border-[var(--forest-border)]"
+                          : "bg-[var(--canvas-subtle)] text-[var(--ink-muted)] border-transparent"
                       }`}
                     >
-                      Step {tab.stepNumber}
+                      STEP {tab.stepNumber}
                     </span>
                   )}
                 </button>
@@ -309,12 +322,14 @@ export function MigrateApp() {
         </div>
       </main>
 
-      {/* Subtle Footer */}
-      <footer className="mt-10 border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      {/* Subtle Architectural Footer */}
+      <footer className="mt-auto border-t border-[var(--border)] bg-[#efeee8]/75">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-semibold text-slate-700">SkuPatch Migrate</span>
-            <span className="text-slate-300">•</span>
+            <span className="font-display font-bold text-[var(--ink)] tracking-tight">
+              SkuPatch Migrate
+            </span>
+            <span className="text-[var(--border-strong)]">/</span>
             <span>
               100% client-side execution — your catalog spreadsheets and URLs
               never leave your browser.
@@ -323,17 +338,17 @@ export function MigrateApp() {
 
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap items-center gap-x-4 gap-y-1"
+            className="flex flex-wrap items-center gap-x-5 gap-y-1"
           >
             <Link
               href="/woocommerce-to-shopify-csv-converter"
-              className="text-slate-600 hover:text-slate-900 transition-colors"
+              className="text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors"
             >
               WooCommerce to Shopify CSV
             </Link>
             <Link
               href="/shopify-301-redirect-csv-generator"
-              className="text-slate-600 hover:text-slate-900 transition-colors"
+              className="text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors"
             >
               301 Redirect CSV Generator
             </Link>
@@ -341,7 +356,7 @@ export function MigrateApp() {
               href="https://skupatch.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+              className="inline-flex items-center gap-1 font-semibold text-[var(--forest)] hover:text-[var(--forest-hover)] underline underline-offset-4 decoration-[var(--forest-border)] hover:decoration-[var(--forest)] transition-colors"
             >
               <span>skupatch.com</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -355,15 +370,15 @@ export function MigrateApp() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 right-5 z-40 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg max-w-md"
+          className="fixed top-20 right-5 z-40 flex items-center gap-2.5 rounded-xl border border-white/15 bg-[var(--obsidian)] px-4 py-3 text-xs font-medium text-white shadow-[0_14px_30px_-8px_rgba(11,18,15,0.45)] max-w-md animate-panel-reveal"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4ade80]" />
           <span className="leading-snug">{toastMessage}</span>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="Dismiss notification"
-            className="ml-1 rounded p-0.5 text-slate-400 hover:text-white cursor-pointer"
+            className="ml-1 rounded p-0.5 text-[#9eb0a5] hover:text-white cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
